@@ -1,0 +1,161 @@
+// Funzioni pure: tieni o scarta, confronto tra due pezzi, cosa andare a cercare, sessioni di gioco.
+import { SLOT, parole, vicine, somiglia, chiave, simili, confronta, affissoPresente, tipoSchermata, haAspetto, eMitico, stessoSet, proprie, superiore } from './logica.mjs';
+
+const tipoDi = slot => slot.replace(/ \d$/, '');
+const BASE = ['Willpower', 'Strength', 'Intelligence', 'Dexterity'];
+const AFFISSI = ['Maximum Life', ...BASE, 'Resistance to All Elements', 'All Resist', 'Physical Resistance', 'Fire Resistance', 'Lightning Resistance', 'Cold Resistance', 'Poison Resistance', 'Shadow Resistance', 'Resistance', 'Armor',
+  'Critical Strike Damage', 'Critical Strike Chance', 'Vulnerable Damage', 'Overpower Damage', 'Damage Over Time', 'All Damage', 'Attack Speed', 'Cooldown Reduction', 'Movement Speed', 'Impairment Reduction', 'Life Regeneration', 'Damage Reduction', 'Lucky Hit Chance'];
+function affisso(testo) {
+  const p = parole(testo), n = AFFISSI.find(a => parole(a).every((q, i) => p[i] && vicine(p[i], q)));
+  return n === 'All Resist' ? 'Resistance to All Elements' : n;
+}
+const senzaParentesi = t => t.replace(/\[[^\]]*\]?%?|\([^)]*\)?/g, ' ');
+
+// { 'Maximum Life': {v: 1420, u: ''}, 'x Vulnerable Damage': {v: 27, u: 'x'}, 'to Occult Skills': {v: 3, u: ''} }
+export function valori(righe) {
+  const out = {};
+  righe.forEach((r, i) => {
+    const m = r.match(/^([+x]?)\s?(\d[\d.,]*)(%?)/i);
+    if (!m) return;
+    const v = parseFloat(m[2].replace(/,(?=\d{3})/g, '')), resto = r.slice(m[0].length), dopo = righe[i + 1] || '', x = /x/i.test(m[1]);
+    const gradi = resto.match(/^\s*to ([A-Z][\w'’ ]+)/);
+    const nome = gradi ? 'to ' + gradi[1].trim() : affisso(senzaParentesi(resto + (/^[+x]?\s?[\d[(]/i.test(dopo) ? '' : ' ' + dopo)));
+    if (!nome || !(v > 0)) return;
+    const k = (x ? 'x ' : '') + nome;
+    out[k] = { v: Math.round(((out[k]?.v || 0) + v) * 10) / 10, u: x ? 'x' : m[3] };
+  });
+  return out;
+}
+// Dalla statistica scritta nella build alla chiave di valori(). null = non è un numero confrontabile.
+function voluta(t) {
+  if (/primary core stat/i.test(t)) return 'base';
+  const gradi = t.match(/\bto ((?!all\b)[a-z].*)$/i);
+  if (gradi) return 'to ' + gradi[1].trim();
+  const nome = affisso(t.replace(/^x?\s*%?\s*/i, ''));
+  return nome ? (/^x/i.test(t) ? 'x ' : '') + nome : null;
+}
+const corrisponde = (k, w) => w === 'base' ? BASE.includes(k) : w?.startsWith('to ') ? k.startsWith('to ') && somiglia(k, w) : k === w;
+const cerca = (vals, w) => vals[Object.keys(vals).find(k => corrisponde(k, w))]?.v || 0;
+
+function punteggio(nuovo, mio, v) {
+  const a = valori(nuovo.righe), b = valori(mio.righe);
+  return (v.statistiche || []).reduce((s, t) => {
+    const w = voluta(t), x = w ? cerca(a, w) : +affissoPresente(nuovo, t), y = w ? cerca(b, w) : +affissoPresente(mio, t);
+    return s + (v.prioritarie?.includes(t) ? 2 : 1) * (x - y) / (Math.max(x, y) || 1);
+  }, 0);
+}
+export function differenze(nuovo, mio, v, lingua = 'it') {
+  const a = valori(nuovo.righe), b = valori(mio.righe), cercate = (v?.statistiche || []).map(voluta);
+  const scrivi = x => !x ? '0' : x.u === 'x' ? `x${x.v}%` : x.v.toLocaleString(lingua === 'en' ? 'en-US' : 'it-IT', { useGrouping: 'always' }) + x.u;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => (a[k]?.v || 0) !== (b[k]?.v || 0)).map(k => {
+    const x = a[k]?.v || 0, y = b[k]?.v || 0;
+    return { nome: k.replace(/^x /, ''), da: scrivi(b[k]), a: scrivi(a[k]), su: x > y, voluta: cercate.some(w => corrisponde(k, w)), peso: Math.abs(x - y) / Math.max(x, y) };
+  }).sort((p, q) => q.voluta - p.voluta || q.peso - p.peso);
+}
+// La variazione di Robustezza che il gioco stesso scrive nel riquadro, rispetto a quello che avevi addosso in quel momento.
+export const robustezzaGioco = p => { const m = p.righe.join(' ').match(/([+-]\s?\d+(?:\.\d+)?)%\s*Toughness/i); return m ? parseFloat(m[1].replace(/\s/, '')) : null; };
+function setDi(p) { // riga "Chains of Horazon:" dopo "Item Power"; il titolo, che sta sopra, non conta
+  const i = p.righe.findIndex(r => /item\s*p.?wer/i.test(r));
+  return p.righe.slice(i + 1).map(r => r.match(/^((?:[A-Z][\w'’]+ )+(?:of|di) (?:the )?[A-Z][\w'’]+):$/)?.[1]).filter(Boolean);
+}
+
+// "Come dovrebbe essere" il pezzo sotto il mouse secondo la build. s: true c'è, false manca, null da controllare a occhio.
+export function scheda(p, confronto, lingua = 'it') {
+  const t = (it, en) => lingua === 'en' ? en : it, tal = ['Talismano', 'Sigillo'].includes(p.tipo), e = c => tal ? stessoSet(p, c) : haAspetto(p, c), slot = confronto.filter(c => tipoDi(c.slot) === p.tipo);
+  const suo = slot.find(x => x.trovato && simili(x.trovato, p)), c = (tal && suo) || slot.find(x => e(x) && x.stato !== 'ok') || slot.find(e) || suo || slot.find(x => p.posto && x.slot.endsWith(' ' + p.posto)) || slot.find(x => x.stato !== 'ok') || slot[0];
+  if (!c) return null;
+  const giusto = e(c);
+  if (tal) p = { ...p, righe: proprie(p) };
+  const vals = valori(p.righe), testo = p.righe.join(' ').toLowerCase(), altrove = !tal && !c.unico && !giusto && confronto.find(x => !x.unico && e(x));
+  const num = x => x.v.toLocaleString(lingua === 'en' ? 'en-US' : 'it-IT', { useGrouping: 'always' });
+  const righe = (c.statistiche || []).map(n => {
+    const w = voluta(n), k = w && Object.keys(vals).find(q => corrisponde(q, w)), x = vals[k];
+    const sup = superiore(p, n);
+    return { ...(sup != null && { sup }), s: !!x || affissoPresente(p, n), t: n, ga: !!c.prioritarie?.includes(n), v: x ? (x.u === 'x' ? `x${num(x)}%` : num(x) + x.u) : '' };
+  });
+  if (c.mitico) righe.unshift({ s: eMitico(p), t: t('Versione Mitica', 'Mythic version') });
+  const nota = (etichetta, v, s = null) => v && righe.push({ s, t: `${etichetta}: ${v}` });
+  nota(t('Tempra', 'Temper'), c.tempra);
+  nota(t('Bonus set', 'Set bonus'), c.horadric);
+  nota(t('Aspetto in più', 'Extra aspect'), c.trasfigura);
+  if (c.gemme?.length) nota(t('Gemme e rune', 'Gems and runes'), c.gemme.join(' + '), c.gemme.every(g => testo.includes(g.toLowerCase())) || null);
+  return { slot: c.slot, nome: c.nome, set: c.set || '', unico: c.unico, giusto: giusto ? true : altrove ? null : c.unico || tal || p.aspetto !== undefined ? false : null, altrove: altrove ? { nome: altrove.nome, slot: altrove.slot } : null, righe };
+}
+
+const testoHtml = h => h.replace(/<[^>]+>/g, ' ').replace(/&#(x27|0?39);/gi, '\'').replace(/&amp;/g, '&').replace(/[\u200b-\u200f\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+// L'effetto di un aspetto, dalla sua pagina D4Guides.
+export const leggiEffetto = html => testoHtml(html.slice(html.indexOf('<h1'))).match(/(?:Description|Descrizione) (.{20,900}?) (?:Category|Categoria) /)?.[1] || null;
+// Righe di una pagina elenco: { '8721': {nome, icona, di} }. di = l'abilità a cui appartiene un potenziamento.
+export const leggiElenco = (html, tipo) => Object.fromEntries(html.split('<tr').map(r => [r.match(new RegExp(`data-${tipo}-id="(\\d+)"`))?.[1], r]).filter(([id]) => id)
+  .map(([id, r]) => [id, { nome: testoHtml(r.match(/db-table__name[^>]*>([^<]+)</)?.[1] || ''), icona: (r.match(/mask-image:url\((\/assets\/img\/[\w/-]+\.webp)\)/) || r.match(/src="(\/assets\/img\/[\w/-]+\.webp)"/))?.[1] || '', di: r.match(/href="[^"#]*\/([\w-]+)#/)?.[1] || '' }]).filter(([, x]) => x.nome));
+// Elenco di talismani e sigilli: { 'charm 239': {nome, set, icona} }
+export const leggiTalismani = html => Object.fromEntries([...html.matchAll(/data-(charm|seal)-id="(\d+)">\s*<img src="(\/assets\/img\/[\w/-]+\.webp)"[\s\S]{0,300}?db-table__name">([^<]+)<([\s\S]{0,700}?)<\/tr>/g)]
+  .map(m => [`${m[1]} ${m[2]}`, { nome: testoHtml(m[4]), set: testoHtml(m[5].match(/data-charm-set-id="\d+"[^>]*>([^<]+)/)?.[1] || ''), icona: m[3] }]));
+
+const VOTI = { tieni: ['TIENI', 'KEEP'], prova: ['MEGLIO DEL TUO', 'BETTER THAN YOURS'], guarda: ['DA VALUTARE', 'CHECK IT'], scarta: ['PROBABILE SCARTO', 'LIKELY TRASH'] };
+// null = niente da dire: è già addosso, è un talismano o un sigillo, oppure non c'è una build.
+export function giudica(p, pezzi, varianti, attiva, lingua = 'it') {
+  const t = (it, en) => lingua === 'en' ? en : it, nome = q => q.mostra || q.nome;
+  const slot = (attiva?.pezzi || []).filter(v => tipoDi(v.slot) === p.tipo), mie = pezzi.filter(q => q.dove === 'addosso' && q.tipo === p.tipo);
+  if (!slot.length || p.dove === 'addosso' || mie.some(q => simili(p, q))) return null;
+  const e = (q, v) => v.unico && somiglia(q.nome, chiave(v.nome));
+  const unico = slot.find(v => e(p, v)), gemelli = unico ? mie.filter(q => e(q, unico)) : [];
+  const v = unico || slot[0], liberi = gemelli.length ? gemelli : mie.filter(q => !slot.some(x => e(q, x)));
+  const contro = (liberi.length ? liberi : mie).map(q => [punteggio(p, q, v), q]).sort((a, b) => b[0] - a[0])[0];
+  const mio = contro?.[1], rob = robustezzaGioco(p);
+  const esito = (voto, perche) => ({ voto, etichetta: t(...VOTI[voto]), perche, contro: mio ? nome(mio) : '', robustezza: rob, differenze: mio ? differenze(p, mio, v, lingua) : [] });
+
+  if (eMitico(p)) return esito('tieni', t('È un mitico: non buttarlo.', 'It\'s a Mythic: don\'t throw it away.'));
+  if (unico && !gemelli.length) return esito('tieni', t('La tua build vuole questo unico.', 'Your build wants this unique.'));
+  const altra = !unico && varianti.find(x => x !== attiva && x.pezzi.some(y => tipoDi(y.slot) === p.tipo && e(p, y)));
+  if (altra && !pezzi.some(q => q.tipo === p.tipo && !simili(p, q) && altra.pezzi.some(y => e(p, y) && e(q, y)))) return esito('tieni', t(`Lo vuole la variante ${altra.nome}.`, `The ${altra.nome} variant wants it.`));
+  if (!mio) return esito('guarda', t('Non ho ancora letto quello che indossi in questo slot.', 'I haven\'t read what you\'re wearing in this slot yet.'));
+  if (Object.keys(valori(p.righe)).length < 2) return esito('guarda', t('Non riesco a leggere bene i valori.', 'I can\'t read its stats clearly.'));
+  if (!liberi.length) return esito('scarta', t(`Toglieresti ${nome(mio)}, che serve alla build.`, `You'd remove ${nome(mio)}, which your build needs.`));
+  const persi = setDi(mio).filter(x => !setDi(p).some(y => somiglia(y, x)));
+  if (persi.length) return esito('guarda', t(`Perderesti un pezzo di ${persi[0]}.`, `You'd lose a piece of ${persi[0]}.`));
+  const s = contro[0] + Math.max(-1.5, Math.min(1.5, (rob || 0) / 20));
+  if (s < -0.5) return esito('scarta', t(`Peggio di ${nome(mio)} per la tua build.`, `Worse than ${nome(mio)} for your build.`));
+  if (s > 0.5 && !(rob <= -10)) return esito('prova', t(`Meglio di ${nome(mio)} per la tua build. Metti in conto aspetto, tempre e gemme.`, `Better than ${nome(mio)} for your build. Allow for aspect, tempers and gems.`));
+  return esito('guarda', t(`Quasi pari a ${nome(mio)}.`, `Close to ${nome(mio)}.`));
+}
+
+// ---------- Cosa cercare ----------
+export const slug = nome => nome.normalize('NFD').replace(/[̀-ͯ'’]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Pagina oggetto di D4Guides: lista dei boss, [] = nessun boss fisso, null = la pagina non lo dice.
+export function leggiFonte(html) {
+  const t = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const m = t.match(/drops from: ([^.]{2,150})\./);
+  if (m) return m[1].split(/,\s*(?:and )?| and | & /).map(x => x.trim()).filter(Boolean);
+  return /No fixed boss source|No known boss drops/i.test(t) ? [] : null;
+}
+// [{boss, pezzi: [{nome, stato: manca|forse|meglio, variante}]}] dal boss più utile. boss '' = nessun boss fisso, null = non si sa.
+export function daCercare(varianti, attiva, pezzi, visti, fonti) {
+  const nomi = new Map();
+  for (const v of [attiva, ...varianti.filter(x => x !== attiva)].filter(Boolean)) for (const c of confronta(v, pezzi, visti)) {
+    if (!c.unico || nomi.has(c.nome)) continue;
+    const stato = c.stato === 'manca' ? 'manca' : c.stato === 'da leggere' ? 'forse' : c.trovato && (c.mancanti.length || c.nonMitico) && v === attiva ? 'meglio' : null;
+    if (stato) nomi.set(c.nome, { nome: c.nome, stato, mancanti: stato === 'meglio' ? [...(c.nonMitico ? ['Mythic'] : []), ...c.mancanti] : [], variante: v === attiva ? '' : v.nome, peso: (v === attiva ? 10 : 3) * { manca: 1, forse: 0.5, meglio: 0.2 }[stato] });
+  }
+  const gruppi = new Map();
+  for (const x of nomi.values()) {
+    const boss = fonti[x.nome]?.boss;
+    for (const b of !boss ? [null] : boss.length ? boss : ['']) gruppi.set(b, [...(gruppi.get(b) || []), x]);
+  }
+  const somma = g => g.reduce((n, x) => n + x.peso, 0);
+  return [...gruppi].sort(([a, x], [b, y]) => !!b - !!a || somma(y) - somma(x)).map(([boss, g]) => ({ boss, pezzi: g.sort((a, b) => b.peso - a.peso) }));
+}
+
+// ---------- Sessioni ----------
+export function leggiParagon(f) {
+  if (tipoSchermata(f) !== 'personaggio') return null;
+  for (const r of f.righe) { const n = +r.t.match(/^\W*paragon(?: level)?\W*(\d{1,3})\W*$/i)?.[1]; if (n) return n; }
+  return null;
+}
+export function aggiornaSessione(sessioni, ora, dati, nuovi = 0) { // mezz'ora senza gioco = sessione nuova
+  let u = sessioni.at(-1);
+  if (!u || ora - u.fine > 30 * 60e3) sessioni.push(u = { inizio: ora, prima: {}, nuovi: 0 });
+  u.fine = ora; u.dopo = { ...dati }; u.nuovi += nuovi;
+  for (const k in dati) u.prima[k] ??= dati[k];
+  return u;
+}

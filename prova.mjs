@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import * as L from './logica.mjs';
+import * as G from './giudizio.mjs';
+import * as E from './eventi.mjs';
+import * as I from './italiano.mjs';
+import * as C from './corse.mjs';
+import * as M from './mappa.mjs';
+import * as W from './wiki.mjs';
+
+const r = (x, y, t) => ({ x, y, w: 300, h: 22, t });
+const tip = (x, y, nome, tipo, pot, ...a) => [r(x, y, nome), r(x, y + 35, tipo), r(x, y + 70, `${pot} ltem Power`),
+  ...a.map((t, i) => r(x + 20, y + 140 + i * 35, t)), r(x, y + 160 + a.length * 35, 'Requires Level 70')];
+const f = righe => ({ larghezza: 2560, altezza: 1440, righe });
+
+// due riquadri affiancati (confronto), più etichette a terra da ignorare
+const due = L.leggiPezzi(f([...tip(300, 100, 'Rictus of Terror', 'Unique Helm', 850, '+700 Maximum Life', 'Equipped'),
+  ...tip(1000, 100, 'Bane-Link Trousers', 'Legendary Pants', 900, '+80 WiIlpower', '+1,400 Armor'), r(1700, 800, 'Magic Charm'), r(1700, 840, 'Ring')]));
+assert.deepEqual(due.map(p => [p.nome, p.tipo, p.potere, p.addosso]), [['Rictus of Terror', 'Elmo', 850, true], ['Bane-Link Trousers', 'Pantaloni', 900, false]]);
+assert.ok(L.simili(due[0], due[0]) && !L.simili(due[0], due[1]));
+
+// il gioco scrive lo zero barrato
+const st = L.leggiStat(f([r(1200, 300, 'Armor & Resistances'), r(1200, 400, 'Toughness'), r(1550, 402, '1Ø4,824'), r(1200, 450, 'Armor'), r(1550, 450, '13,704'), r(1200, 500, 'Shadow Resistance 681')]));
+assert.deepEqual(st, { robustezza: 104824, armatura: 13704, ombra: 681 });
+assert.equal(L.leggiTormento(f([r(1, 1, 'Torment IX')])), 9);
+
+const m = (mx, my, ...t) => L.doveMouse({ ...f(t.map(x => r(1, 1, x))), mx, my });
+assert.equal(m(2000, 400, 'CHARACTER'), 'addosso');
+assert.equal(m(2000, 1100, 'Equipment'), 'inventario');
+assert.equal(m(400, 600, 'STASH', 'Equipment'), 'cassa');
+assert.equal(m(400, 600, 'Equipment'), null); // mercante
+assert.equal(m(2000, 400), null); // oggetto a terra
+
+const pezzi = [{ ...due[0], dove: 'addosso' }, { ...due[1], dove: 'cassa' }];
+const c = L.confronta({ pezzi: [
+  { slot: 'Elmo', nome: 'Rictus of Terror', unico: true, statistiche: ['Primary Core Stat', 'Maximum Life', 'Cooldown Reduction'] },
+  { slot: 'Pantaloni', nome: 'Bane-Link Aspect', statistiche: ['Willpower', 'Armor'] },
+  { slot: 'Arma', nome: 'Scourge of Duriel', unico: true, statistiche: [] }] }, pezzi);
+assert.deepEqual(c.map(x => x.stato), ['ok', 'da mettere', 'da leggere']);
+assert.deepEqual(c.map(x => x.mancanti), [['Cooldown Reduction'], [], []]);
+assert.equal(L.consigli(c, st)[0].t, 'Prova Bane-Link Aspect');
+// lettura vera dal gioco, 13 dicembre 2026: riquadro lungo con "Scroll Down" e titolo letto male
+const vera = f([[417, 118, 'STAS'], [1331, 130, 'BERU OF THE'], [1673, 130, '(4'], [1331, 173, 'NATTIELESS'], [1331, 222, 'Set Charm'], [1331, 258, '850 Item Power'], [1239, 269, 'Bom'],
+  [1239, 317, 'Tyraj'], [1363, 324, '+696 Gold Drop Rate - 910/0'], [1363, 362, 'Lucky Hit: Up to a 40% Chance to'], [1363, 395, 'Deal +900 Fire Damage [550 - 1,000]'],
+  [1330, 433, 'Rite of the Nameless'], [1497, 1073, 'Scroll Down'], [1351, 1143, 'Store'], [1364, 1300, 'Mark as Junk']].map(a => r(...a)));
+const ch = L.leggiPezzi(vera);
+assert.equal(ch.length, 1);
+assert.deepEqual([ch[0].nome, ch[0].tipo, ch[0].potere], ['BERU OF THE NATTIELESS', 'Talismano', 850]);
+assert.ok(L.somiglia(ch[0].nome, 'Berú of the Nameless') && !L.somiglia(ch[0].nome, 'Scourge of Duriel') && !L.somiglia('Overwhelming Ring', 'Calamity'));
+assert.equal(L.doveMouse({ ...vera, mx: 1844, my: 1109 }), 'inventario');
+assert.deepEqual(L.leggiStat(f([r(1742, 448, 'Weapon Damage'), r(1744, 476, '3,668'), r(1742, 553, 'Toughness'), r(1744, 582, '184,852'), r(1686, 785, 'Willpower'), r(1851, 786, '1,855')])), { robustezza: 184852, volonta: 1855 });
+// torso Horadric vero: la classe va su due righe e l'aspetto non è nel nome
+const [torso] = L.leggiPezzi(f(['EXCEPTIONAL ARrnoR', 'Ancestral Horadric', 'Legendary Chest Armor', '900 Item Power', '2,805 Armor', '+111 Willpower +[100- 121]', '+1,420 Maximum Life [1,226- 1,450]', '+500 Resistance to All Elements'].map((t, i) => r(1331, 100 + i * 40, t))));
+assert.deepEqual([torso.nome, torso.tipo, torso.potere], ['EXCEPTIONAL ARrnoR', 'Torso', 900]);
+const [ct] = L.confronta({ pezzi: [{ slot: 'Torso', nome: 'Aspect of Rallying Reversal', unico: false, statistiche: ['Maximum Life', 'Willpower', 'Resistance to All Elements', 'Cooldown Reduction'] }] }, [{ ...torso, dove: 'addosso' }]);
+assert.deepEqual([ct.stato, ct.mancanti], ['aspetto', ['Cooldown Reduction']]);
+assert.ok(L.affissoPresente({ righe: ['+1,214MaximumLife [1,016- 1,225]'] }, 'Maximum Life'));
+assert.ok(!L.affissoPresente({ righe: ['+96 Willpower'] }, 'Maximum Life'));
+// errori OCR visti davvero nel gioco
+for (const [a, b] of [['x27% Vulnerable Damage [16 - 281%', 'x27% Vulnerable Damage [16 - 28]%'], ['[12.0-15.010/0', '[12.0-15.0]%'], ['8.010/0', '8.0]%'], ['+2096 Movement Speed [15 - 251%', '+20% Movement Speed [15 - 25]%'],
+  ['+1396 [11 - 151% Dominance', '+13% [11 - 15]% Dominance'], ['XI 7% Vulnerable', 'x17% Vulnerable'], ['+2, 750 Maximum Life', '+2,750 Maximum Life'], ['+1,173MaximumLife [1,016- 1,225]', '+1,173 Maximum Life [1,016- 1,225]'],
+  ['0 +1,420 Maximum Life [1,226- 1,450]', '+1,420 Maximum Life [1,226- 1,450]'], ['-25.9%', '-25.9%'], ['-21% Toughness)', '-21% Toughness)'], ['+196 Willpower', '+196 Willpower']]) assert.equal(L.pulisci(a), b);
+const anello = (id, visto) => ({ id, tipo: 'Anello', dove: 'addosso', visto });
+const tre = [anello('a', 1), anello('b', 3), anello('c', 2)]; L.aggiornaAddosso(tre);
+assert.deepEqual(tre.map(p => p.dove), ['inventario', 'addosso', 'addosso']);
+assert.equal(L.nomePulito({ nome: 'THE HEmAT STONE *', tipo: 'Amuleto' }, ['The Hemat Stone', 'Scourge of Duriel']), 'The Hemat Stone');
+assert.equal(L.traduci('Anello 2', 'en'), 'Ring 2');
+assert.ok(L.simili(torso, { ...torso, righe: torso.righe.slice(0, 6) }));
+assert.ok(!L.simili({ tipo: 'Guanti', potere: 900, righe: ['Hand of Apotheosis', '+154 Willpower', '+2,750 Maximum Life', 'x33% Damage'] }, { tipo: 'Guanti', potere: 900, righe: ['Hand of Apotheosis', '+153 Willpower', 'x17% Vulnerable Damage', 'x37% Critical Damage'] }));
+const unico = { slot: 'Arma', nome: 'Scourge of Duriel', unico: true, statistiche: [] };
+assert.equal(L.confronta({ pezzi: [unico] }, [], [{ nome: 'Scourge of Duriel', dove: 'addosso' }])[0].stato, 'visto');
+assert.equal(L.confronta({ pezzi: [unico] }, [], [])[0].stato, 'da leggere');
+// giudizio sui pezzi: righe vere lette dal gioco
+const tuo = { tipo: 'Torso', dove: 'addosso', nome: 'ARMOR', righe: ['ARMOR', '900 Item Power', '2,805 Armor', '+111 Willpower +[100- 121]', '+1,420 Maximum Life [1,226- 1,450]', '+500 Resistance to All Elements', '+2,510 Resistance [2,275 -', '2,800]'] };
+assert.deepEqual(G.valori(tuo.righe), { Armor: { v: 2805, u: '' }, Willpower: { v: 111, u: '' }, 'Maximum Life': { v: 1420, u: '' }, 'Resistance to All Elements': { v: 500, u: '' }, Resistance: { v: 2510, u: '' } });
+assert.deepEqual(G.valori(['x37% Critical Strike Damage', 'Multiplier [26 - 50]%', '+3 to Occult Skills', '6.5% Cooldown Reduction [5.0 -', '8.0]%']), { 'x Critical Strike Damage': { v: 37, u: 'x' }, 'to Occult Skills': { v: 3, u: '' }, 'Cooldown Reduction': { v: 6.5, u: '%' } });
+const vuole = { nome: 'Endgame', pezzi: [{ slot: 'Torso', nome: 'Aspect of X', unico: false, statistiche: ['Maximum Life', 'Willpower', 'Armor', 'Resistance to All Elements'], prioritarie: ['Maximum Life'] }, { slot: 'Elmo', nome: 'Rictus of Terror', unico: true, statistiche: ['Maximum Life'] }] };
+const nuovo = { tipo: 'Torso', nome: 'CUIRASS', righe: ['CUIRASS', '900 Item Power', '2,805 Armor (', '-25.9%', 'Toughness)', '+117 Willpower +[100- 121]', '+230 Life Regeneration', '+2,361 Armor [1,963 - 2,500]'] };
+const voto = (p, q = [tuo]) => G.giudica(p, q, [vuole], vuole, 'en')?.voto;
+assert.equal(G.robustezzaGioco(nuovo), -25.9);
+assert.equal(voto(nuovo), 'scarta');
+assert.equal(voto({ ...tuo, dove: null }), undefined); // è quello che indossi
+assert.equal(voto({ tipo: 'Torso', nome: 'PLATE', righe: ['PLATE', '900 Item Power', '2,805 Armor', '+121 Willpower', '+2,900 Maximum Life', '+900 Resistance to All Elements'] }), 'prova');
+assert.equal(voto({ tipo: 'Elmo', nome: 'RICTUS OF TERROR *', righe: ['RICTUS OF TERROR', '900 Item Power', '+700 Maximum Life'] }), 'tieni');
+assert.equal(voto(nuovo, []), 'guarda'); // non so cosa indossi
+assert.deepEqual(G.leggiFonte('<p>Rictus of Terror drops from: <a>Duriel</a>, <a>Andariel</a>. Altro.</p>'), ['Duriel', 'Andariel']);
+assert.deepEqual(G.leggiFonte('No known boss drops — this item is a world drop.'), []);
+assert.equal(G.slug('Hellhound\'s Sabatons'), 'hellhounds-sabatons');
+assert.deepEqual(G.daCercare([vuole], vuole, [tuo], [], { 'Rictus of Terror': { boss: ['Duriel'] } }).map(g => [g.boss, g.pezzi[0].stato]), [['Duriel', 'forse']]);
+const ses = []; G.aggiornaSessione(ses, 0, { vita: undefined }); G.aggiornaSessione(ses, 60e3, { vita: 10 }, 2); G.aggiornaSessione(ses, 120e3, { vita: 15 }); G.aggiornaSessione(ses, 3600e3, { vita: 15 });
+assert.deepEqual([ses.length, ses[0].prima.vita, ses[0].dopo.vita, ses[0].nuovi], [2, 10, 15, 2]);
+// orari: lista pubblicata da D4Guides il 13 dicembre 2026
+const boss = E.prossimiBoss(Date.UTC(2026, 11, 13, 11, 0));
+assert.deepEqual(boss.map(b => b.boss.map(n => n[1].split(/[ ,]/)[0]).join('+')), ['Wandering', 'Wandering+Avarice', 'Avarice', 'Avarice', 'Ashava', 'Ashava+Avarice', 'Azmodan', 'Azmodan']);
+assert.equal(boss[7].t, Date.UTC(2026, 11, 14, 12, 0));
+assert.deepEqual(E.leggiAncora('The next world boss is Azmodan. The fight starts on Dec 13, 2026 at 08:00 UTC and is announced 30 minutes earlier. After that comes Wandering Death at 11:30 UTC.'), { t: Date.UTC(2026, 11, 13, 8, 0), i: 6 });
+assert.deepEqual(E.prossimeMaree(Date.UTC(2026, 0, 1, 10, 40)), { base: Date.UTC(2026, 0, 1, 11), espansioni: Date.UTC(2026, 0, 1, 11, 30) });
+// gioco in italiano: testo delle pagine italiane di D4Guides
+const ita = I.traduciSchermata(f(tip(300, 100, 'Scisma di Ae\'grom', 'Ancestrale Unica Protezione per torso', 'x').flatMap((x, i) => i === 2 ? [{ ...x, t: 'Potere oggetto: 900' }, r(320, 240, '2.805 Armatura (+3,5% Robustezza)'), r(320, 275, 'Vita massima: +1.450 [1.226 - 1.450]'), r(320, 310, 'Moltiplicatore danni ai nemici'), r(320, 345, 'vulnerabili: x27% [16 - 28]%'), r(320, 380, 'Catene dell\'Ombra: +3 [2 - 3]'), r(320, 415, 'Tempo di recupero ridotto del 8,0% [5,0 - 8,0]%')] : i === 3 ? [] : [x])));
+const [pi] = L.leggiPezzi(ita); pi.righe = I.traduciRighe(pi.righe, { 'catene dell\'ombra': 'Umbral Chains' });
+assert.deepEqual([pi.nome, pi.tipo, pi.potere, G.robustezzaGioco(pi)], ['Scisma di Ae\'grom', 'Torso', 900, 3.5]);
+assert.deepEqual(G.valori(pi.righe), { Armor: { v: 2805, u: '' }, 'Maximum Life': { v: 1450, u: '' }, 'x Vulnerable Damage': { v: 27, u: 'x' }, 'to Umbral Chains': { v: 3, u: '' }, 'Cooldown Reduction': { v: 8, u: '%' } });
+assert.deepEqual(L.leggiStat(I.traduciSchermata(f([r(1200, 300, 'Armatura e resistenze'), r(1200, 400, 'Robustezza'), r(1550, 402, '104.824'), r(1200, 500, 'Resistenza a Ombra 681'), r(1200, 550, 'Resistenza a Fuoco'), r(1550, 550, '1.301')]))), { robustezza: 104824, fuoco: 1301, ombra: 681 });
+assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità Occult, Resistenza a tutti gli elementi');
+assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
+assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');
+// scheda "come dovrebbe essere": i pantaloni veri, con l'aspetto che la build mette sul torso
+const pant = { tipo: 'Pantaloni', nome: 'RALLYING REVERSAL', righe: ['RALLYING', 'REVERSAL', 'Legendary Pants', '900 Item Power', '2,004 Armor', '+109 Willpower +[100 - 121]', '+1,305 Maximum Life [1,226- 1,450]', '+2,017 Armor [1,963 - 2,500]', 'Nagu Ohm'] };
+const bv = { pezzi: [{ slot: 'Torso', nome: 'Aspect of Rallying Reversal', unico: false, statistiche: [] }, { slot: 'Pantaloni', nome: 'Bane-Link Aspect', unico: false, statistiche: ['Maximum Life', 'Resistance to All Elements'], prioritarie: ['Maximum Life'], tempra: 'Maximum Life', gemme: ['Nagu', 'Ohm'] }] };
+const sch = G.scheda(pant, L.confronta(bv, [{ ...pant, dove: 'addosso' }]), 'en');
+assert.deepEqual([sch.nome, sch.giusto, sch.altrove.slot], ['Bane-Link Aspect', null, 'Torso']);
+assert.deepEqual(sch.righe, [{ sup: false, s: true, t: 'Maximum Life', ga: true, v: '1,305' }, { s: false, t: 'Resistance to All Elements', ga: false, v: '' }, { s: null, t: 'Temper: Maximum Life' }, { s: true, t: 'Gems and runes: Nagu + Ohm' }]);
+// letture vere, 13 dicembre 2026: anello con una riga del titolo persa, aspetti scambiati tra torso e pantaloni, talismani dello stesso set
+const an = L.leggiPezzi(f([[2129, 10, 'Ring'], [2081, 61, 'EQUIPPED'], [1934, 137, 'OVERWHELITIING'], [1934, 175, 'BLOOD-STAUNCH'], [1933, 257, 'Horadric Legendary Ring'], [1933, 296, '850 Item Power'], [1935, 364, '118 All Resist'], [1966, 405, '+88 Willpower +[83 - 991'], [1966, 483, 'x19% Critical Strike Damage'], [1966, 553, '13.1% Resource Generation [11.0 -'], [1966, 623, '+4.5% Damage Per Overpower Stack'], [1966, 695, '+1 Set count to Chains of Horazon.'],
+  [1966, 732, 'Imprinted: Occult Skills deal 5.00%'], [1967, 766, '[x] [5.00 - 7.001% increased damage'], [1966, 798, 'against Elite enemies per stack of'], [1966, 832, 'Overpower you have. This bonus is'], [1966, 864, 'doubled if the enemy is Hexed.']].map(a => r(...a))))[0];
+assert.deepEqual([an.tipo, an.addosso, an.righe.includes('+88 Willpower +[83 - 99]')], ['Anello', true, true]);
+const effetti = { 'Overwhelming Aspect': ['Occult Skills deal [5.00 - 7.00]%[x] increased damage against Elite enemies per stack of Overpower you have. This bonus is doubled if the enemy is Hexed.'], 'Bane-Link Aspect': ['Hexed enemies are Slowed by [50 - 70]% for 3 seconds when you make them Vulnerable or become Vulnerable for 3 seconds when you attempt to Slow them.'] };
+assert.equal(L.aspettoDi({ ...an, nome: 'BLOOD STAUNCH' }, effetti), 'Overwhelming Aspect');
+assert.equal(L.aspettoDi(an, { 'Bane-Link Aspect': effetti['Bane-Link Aspect'] }), '');
+assert.deepEqual([[2500, 431], [2499, 541]].map(([mx, my]) => L.postoMouse({ mx, my, larghezza: 2560, altezza: 1440 }, 'Anello')), [1, 2]);
+assert.deepEqual([[2092, 696], [1944, 648], [1946, 454]].map(([mx, my]) => L.postoMouse({ mx, my, larghezza: 2560, altezza: 1440 }, 'Talismano')), [4, 5, 6]);
+const petto = { tipo: 'Torso', nome: 'ARITIOR', dove: 'addosso', aspetto: 'Bane-Link Aspect', righe: ['900 Item Power'] };
+assert.deepEqual(L.confronta(bv, [petto, { ...pant, dove: 'addosso', aspetto: 'Aspect of Rallying Reversal' }]).map(c => [c.stato, c.su]), [['scambiato', 'Pantaloni'], ['scambiato', 'Torso']]);
+const tal = (nome, ...x) => ({ tipo: 'Talismano', dove: 'addosso', nome, righe: [nome, 'Ancestral Set Charm', '900 Item Power', ...x, 'Rite of the Nameless', 'Phoba of the Nameless', 'e Fer of the Nameless', 'Linta of the Nameless', 'e Ber\u00fc of the Nameless', 'Rite of the Nameless (3/5)', '(2) Set:', '60 seconds that grants 100%[x]', 'damage which intensifies up to 200%', 'Ritual by 6 seconds and when the'] });
+const t1 = tal('BERU OF THE NATTIELESS', '+4 to Demonology Skills', '12.5% Impairment Reduction'), t2 = tal('PHOBA OF THE NAmELESS', '+2 to Occult Skills', '+11% Gold Drop Rate');
+assert.equal(L.simili(t1, t2), false);
+assert.deepEqual([t1, t2].map(L.nomeTalismano), ['Ber\u00fa of the Nameless', 'Phoba of the Nameless']);
+const ctal = L.confrontaTalismani({ charm: [{ nome: 'Fer of the Nameless', set: 'Rite of the Nameless', statistiche: ['Ranks to Occult Skills'] }, { nome: 'Ber\u00fa of the Nameless', set: 'Rite of the Nameless', statistiche: ['Ranks to Occult Skills'] }, { nome: 'Hellfire Torch', set: '', statistiche: [] }] }, [t1, t2]);
+assert.deepEqual(ctal.map(c => [c.stato, c.mancanti.length]), [['ok', 0], ['ok', 1], ['da leggere', 0]]);
+// la build vuole l'elmo Mitico: l'unico normale non basta
+const elmo = tipo => ({ tipo: 'Elmo', nome: 'RICTUS OF TERROR', dove: 'addosso', potere: 900, righe: ['EQUIPPED', 'RICTUS OF', 'TERROR', tipo, '900 Item Power', '+1,356 Maximum Life', 'Mythic'] });
+const vm = { pezzi: [{ slot: 'Elmo', nome: 'Rictus of Terror', unico: true, mitico: true, statistiche: ['Maximum Life'] }] };
+const [norm, mit] = [elmo('Ancestral Unique Helm'), elmo('Ancestral Mythic Unique Helm')];
+assert.deepEqual([norm, mit].map(L.eMitico), [false, true]);
+assert.deepEqual([norm, mit].map(p => L.confronta(vm, [p])[0].nonMitico), [true, false]);
+assert.equal(L.confronta(vm, [norm, { ...mit, dove: 'inventario' }])[0].stato, 'da mettere');
+assert.equal(L.simili(norm, mit), false);
+assert.equal(G.scheda(norm, L.confronta(vm, [norm]), 'en').righe[0].s, false);
+assert.equal(L.aspettoDi({ ...norm, righe: [...norm.righe, effetti['Bane-Link Aspect'][0]] }, effetti), '');
+// corse
+assert.deepEqual([C.potenziamento(50, 10), C.potenziamento(60, 51), C.potenziamento(41, 50), C.potenziamento(1, 60)], [{ probabilita: 1, livelli: 3 }, { probabilita: 0.9, livelli: 1 }, { probabilita: 0.16, livelli: 1 }, { probabilita: 0, livelli: 0 }]);
+assert.ok(Math.abs(C.vitaFossa(10) - 8.19) < 2.5); assert.ok(Math.abs(C.vitaFossa(51) / C.vitaFossa(50) - 1.17) < 1e-9);
+assert.deepEqual([9, 10, 75, 150].map(C.tormentoFossa), [0, 1, 9, 12]);
+assert.deepEqual(C.pianoGlifi([{ glifo: 'A', livello: 100 }, { glifo: 'B', livello: 100 }, { glifo: 'C', livello: 100 }, { glifo: 'D', livello: 100 }], { A: 60, B: 30, C: 100 }, 70).map(g => g.nome), ['B', 'A', 'D', 'C']);
+const luoghi = { chiusi: ['Infected Delve'], aperti: ['Temis'] }, hud = (...t) => t.map((x, i) => ({ t: x, x: 2300, y: i ? 350 + i * 40 : 18, w: 100, h: 20 }));
+const temis = C.leggiPista(hud('Temis TAB 7:54 AM', 'Torment IX', 'Travel to the Pit of Artificers'), 1440, luoghi), fossa = C.leggiPista(hud('The Pit TAB 7:54 AM', 'Tier 62', '12:31', 'Floor 2'), 1440, luoghi);
+assert.deepEqual([temis.tipo, temis.fuori], [null, true]);
+assert.deepEqual([fossa.tipo, fossa.grado, fossa.restano, fossa.piano], ['fossa', 62, 751, 2]);
+assert.equal(C.leggiPista(hud('Infected Deive TAB'), 1440, luoghi).nome, 'Infected Delve');
+assert.equal(C.leggiPista(hud('Fetid Pit TAB'), 1440, luoghi).tipo, null);
+const mem = {}; assert.deepEqual([[fossa, 0], [fossa, 1], [fossa, 2], [{ tipo: null }, 3], [{ tipo: null }, 4], [temis, 5], [temis, 6]].map(([o, t]) => C.aggiornaCorsa(mem, o, t, { livello: 116 + t / 10 })), ['', 'inizio', '', '', '', '', 'fine']);
+assert.equal(C.leggiLivello({ larghezza: 2560, altezza: 1440, righe: [{ t: '116', x: 1012, y: 1260, w: 27, h: 15 }, { t: '70', x: 290, y: 494, w: 20, h: 14 }] }), 116);
+assert.deepEqual(C.leggiOggetti([{ t: 'RICTUS OF TERR0R' }, { t: 'Gold' }], ['Rictus of Terror', 'Doombringer']), ['Rictus of Terror']);
+assert.equal(C.leggiObelisco([{ t: 'Artificer\'s Obelisk' }, { t: 'Tier 75 - Torment 9' }]), 75);
+assert.deepEqual(C.leggiOggetti([{ t: 'Severity' }, { t: 'Temerlty' }], ['Temerity']), ['Temerity']);
+const mano = { corsa: { inizio: 0, vista: 0, mano: true, tipo: 'mano', nome: '', bottino: [] } }; assert.deepEqual([temis, temis, temis, fossa, fossa].map((o, t) => C.aggiornaCorsa(mano, o, t, {})), ['', '', '', '', 'fine']);
+// Superiori: senza intervallo [min - max]. Letture vere: una stella nel titolo, un solo affisso senza intervallo
+const bane = { righe: ['ARMOR *', '900 Item Power', '2,805 Armor', '+111 Willpower +[100-121]', '+1,420 Maximum Life [1,226 - 1,450]', '+500 Resistance to All Elements', '+2,510 Poison Resistance [2,275 -', '2,800]'] };
+assert.deepEqual(['Maximum Life', 'Willpower', 'Resistance to All Elements', 'Armor'].map(n => L.superiore(bane, n)), [false, false, true, null]);
+assert.equal(L.superiore({ righe: ['900 Item Power', '+151 Willpower', '+80 Maximum Life'] }, 'Willpower'), null);
+assert.equal(L.superiore({ righe: bane.righe.map(r => r.replace(' [1,226 - 1,450]', '')) }, 'Maximum Life'), null); // intervallo perso dalla lettura
+// glifi di questa corsa e grado scritto accanto al nome
+const tab = [{ glifo: 'A', livello: 100 }, { glifo: 'B', livello: 100 }];
+assert.deepEqual(C.questaCorsa(tab, { A: 23, B: 41 }, 78, 4).map(x => [x.nome, x.volte, x.da]), [['A', 4, 23]]);
+assert.deepEqual(C.questaCorsa(tab, {}, 78, 4), []);
+assert.equal(C.leggiObelisco([{ t: 'The Pit - Tier 78' }]), 78); assert.equal(C.leggiObelisco([{ t: 'Reach the Pit 20 times' }]), undefined);
+// mappa: tre nomi bastano per sapere dove cade un quarto punto; due no
+const nomi = { Kyovashad: [0.80369, 0.39687], Cerrigar: [0.74634, 0.28087], Zarbinzet: [0.69657, 0.55739] }, et = M.preparaEtichette(Object.entries(nomi).map(([n, [u, v]]) => ({ nomi: [n], u, v }))), S_ = 4000;
+const scritte = Object.entries(nomi).map(([t, [u, v]]) => ({ t, w: 100, h: 20, x: u * S_ - 2000 - 50, y: v * S_ - 900 - 10 }));
+const vista = M.aggancia(scritte, et, 1440); assert.ok(Math.abs(vista.s - S_) < 1 && Math.abs(vista.tx + 2000) < 1); assert.equal(M.aggancia(scritte.slice(0, 2), et, 1440), null);
+assert.equal(M.segna(vista, { u: 0.1, v: 0.4 }, 2560, 1440).fuori, true); assert.equal(M.verso({ u: 0, v: 0 }, { u: 1, v: 1 })[2], 'south-east');
+// wiki: la domanda in italiano trova la voce inglese
+const ind = W.indice([{ t: 'Upgrade to Mythic', k: 'cube', x: 'Ancestral Unique Item 5x Resplendent Spark' }, { t: 'Varshan', k: 'boss', x: 'lair boss' }]);
+assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgrade to Mythic'); assert.deepEqual(W.cerca(ind, 'xyz'), []);
+console.log('Prove superate');

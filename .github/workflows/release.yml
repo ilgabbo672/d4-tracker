@@ -1,0 +1,15 @@
+# Pushing a tag such as v1.0.1 publishes the exe as a release: the app updates itself from there.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release create "$GITHUB_REF_NAME" "D4 Tracker.exe" --title "D4 Tracker $GITHUB_REF_NAME" --notes "Download D4.Tracker.exe and open it. / Scarica D4.Tracker.exe e aprilo."
+        env:
+          GH_TOKEN: ${{ github.token }}

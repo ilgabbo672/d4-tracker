@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D4 Tracker</title>
+<link rel="icon" href="/icona.ico">
+<style>
+:root{--bg:#0b0f17;--lato:#0e131d;--pan:#141b28;--pan2:#1b2434;--riga:#263145;--testo:#eaf0fa;--tenue:#94a3bd;--blu:#148eff;--blu2:#0a6fd6;--chiaro:#5cb8ff;--verde:#3fd99b;--oro:#ffc247;--rosso:#ff6b78;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--testo);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:700}h2{font-size:16px;font-weight:600}
+svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* barra laterale */
+#lato{background:var(--lato);border-right:1px solid var(--riga);padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.marchio{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:0 10px 20px}.marchio img{width:32px;height:32px}
+#lato a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:var(--tenue);text-decoration:none;font-weight:600}
+#lato a:hover{background:var(--pan);color:var(--testo)}#lato a[aria-current]{background:var(--blu2);color:#fff}
+#luce{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;background:var(--pan);font-size:13px;color:var(--tenue)}
+#luce i{width:9px;height:9px;border-radius:50%;background:var(--tenue);flex:none}#luce.ok i{background:var(--verde)}#luce.attesa i{background:var(--oro)}
+/* contenuto */
+#corpo{min-width:0}
+#cima{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--riga);background:linear-gradient(90deg,#10284a,var(--bg) 75%)}
+main{padding:24px 28px 40px;max-width:1500px}
+.pagina{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.largo{grid-column:1/-1}
+section{background:var(--pan);border:1px solid var(--riga);border-radius:12px;padding:20px;min-width:0}
+section>h2,.capo{display:flex;align-items:center;gap:10px;margin-bottom:14px}section>h2 svg,.capo h2 svg{color:var(--chiaro)}.capo{justify-content:space-between}.capo h2{display:flex;align-items:center;gap:10px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--pan2);border:1px solid #34425c;border-radius:8px;padding:8px 14px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--blu);background:#22304a}button:disabled{opacity:.5;cursor:default}
+select{max-width:320px}textarea{width:100%;resize:vertical}input[type=checkbox]{width:18px;height:18px;accent-color:var(--blu);flex:none}
+::placeholder{color:#8190ab;opacity:1}:focus-visible{outline:2px solid var(--chiaro);outline-offset:2px}
+.forte{background:var(--blu2);border-color:var(--blu2);color:#fff}.forte:hover{background:#0c7be8}
+.mini{padding:3px 10px;font-size:13px;color:var(--tenue);font-weight:500}
+.lingua{display:flex}.lingua button:first-child{border-radius:8px 0 0 8px}.lingua button:last-child{border-radius:0 8px 8px 0;border-left:0}.lingua [aria-pressed=true]{background:var(--blu2);border-color:var(--blu2);color:#fff}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cresce{flex:1;min-width:200px}.tenue{color:var(--tenue)}.piccolo{font-size:13px}
+.ok{color:var(--verde)}.manca{color:var(--rosso)}.mettere{color:var(--oro)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--riga);vertical-align:top}th{color:var(--tenue);font-weight:500;font-size:13px;border:0}
+summary{cursor:pointer}
+/* numeri */
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat>div{background:var(--pan2);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+.barra{height:6px;border-radius:3px;background:#0b0f17;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;border-radius:3px;background:var(--blu)}
+/* carte oggetto */
+.carte{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;align-items:start}
+.carta{display:flex;gap:14px;background:var(--pan2);border:1px solid var(--riga);border-radius:10px;padding:14px;min-width:0}.carta>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.figura{width:52px;height:52px;border-radius:8px;background:#0d1a2e;border:1px solid #2b4267;display:grid;place-items:center;flex:none;color:var(--chiaro)}.figura svg{width:28px;height:28px}.figura img{width:50px;height:50px;object-fit:contain;border-radius:7px}
+.voto{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:20px;padding:1px 9px;white-space:nowrap}
+.passi{list-style:none;margin:0;padding:0;counter-reset:n}.passi li{counter-increment:n;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--riga)}.passi li:first-child{border:0;padding-top:0}
+.passi li::before{content:counter(n);width:28px;height:28px;border-radius:8px;background:#12335c;color:var(--chiaro);display:grid;place-items:center;font-weight:700;font-size:14px}
+.tag{font-size:12px;background:#12335c;border-radius:20px;padding:1px 9px;color:var(--chiaro)}
+.boss{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--riga)}.boss:first-child{border:0;padding-top:0}
+/* personaggio, come nel gioco */
+.bambola{display:grid;grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr);gap:12px 20px;align-items:start}
+.posto{display:flex;gap:14px;min-width:0;min-height:74px}.posto>div:last-child{min-width:0;overflow-wrap:anywhere}.posto.dx{flex-direction:row-reverse;text-align:right}
+.posto .figura{width:64px;height:74px;border-width:2px}.posto .figura img{width:58px;height:66px}.posto .figura svg{width:34px;height:34px}
+.posto.bene .figura{border-color:var(--verde)}.posto.cosi .figura{border-color:var(--oro)}.posto.male .figura{border-color:var(--rosso)}
+.mitico{color:#ff8ad8}
+.abilita{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.abilita .carta{padding:12px}.abilita ul{list-style:none;margin:8px 0 0;padding:0}.abilita li{display:flex;gap:8px;align-items:center;margin-top:4px}.abilita li img{width:22px;height:22px;border-radius:5px}
+.griglia{width:132px;height:132px;flex:none;border-radius:8px;background:#0d1a2e;border:1px solid #2b4267}.griglia rect{fill:var(--chiaro)}
+.emblema{width:28px;height:28px;flex:none;background:var(--oro);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.figura.tonda,.figura.tonda img{border-radius:50%}
+input.numero{width:74px;padding:5px 8px;text-align:right}
+.unico{color:#d3a6ee}.aspetto{color:#ff9a3d}
+.centro{grid-column:2;grid-row:1/7;align-self:stretch;min-height:520px;border-radius:12px;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 35%,#173a66,#0b0f17 75%)}
+.centro .ritratto{position:absolute;top:0;left:0;width:100%;aspect-ratio:395/775;overflow:hidden}.ritratto img{position:absolute;width:233.4%;left:-101.3%;top:-13.5%}
+.centro svg{position:absolute;inset:0;margin:auto;width:120px;height:120px;color:#2b4267}
+#tip{position:fixed;z-index:9;max-width:340px;background:#0e131df5;border:1px solid var(--blu);border-radius:10px;padding:12px 14px;font-size:13px;pointer-events:none;white-space:pre-line;box-shadow:0 8px 30px #000a}
+[data-tip]{cursor:help}
+/* Paragon */
+.par{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px}.par nav{display:grid;gap:8px;align-content:start}
+.par nav button{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;font-weight:500}.par nav button[aria-pressed=true]{border-color:var(--blu);background:#12335c}.par nav .figura{width:38px;height:38px}.par nav .figura img{width:34px;height:34px}
+.tela{height:660px;border-radius:12px;border:1px solid var(--riga);background:radial-gradient(circle,#1a2133,#080b12 80%);display:block;width:100%;touch-action:none}
+/* mappa */
+#mondo{position:relative;height:560px;overflow:hidden;border-radius:12px;background:#080b12;cursor:grab;touch-action:none}#mondo img{position:absolute;pointer-events:none;user-select:none}
+.puntino{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;padding:0;border-radius:50%;background:var(--rosso);border:2px solid #fff}.puntino.tp{background:var(--chiaro)}.puntino.scelto{width:34px;height:34px;background:#ffc24733;border:4px solid var(--oro)}
+.nomeP{position:absolute;transform:translate(-50%,10px);font-size:12px;font-weight:700;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none;white-space:nowrap}
+.guida ol,.guida ul{margin:0;padding-left:20px;display:grid;gap:6px}.guida details{border-top:1px solid var(--riga);padding:12px 0}.guida details>summary{font-weight:600}.guida details>div{margin-top:10px;display:grid;gap:10px}
+@media(max-width:1050px){.par{grid-template-columns:minmax(0,1fr)}.tela{height:480px}}
+/* chat */
+#chat{height:min(52vh,560px);overflow-y:auto;margin-bottom:12px;padding-right:6px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;padding:10px 14px;border-radius:4px 14px 14px 14px;background:var(--pan2);max-width:88%;width:fit-content}.msg.tu{margin-left:auto;background:var(--blu2);color:#fff;border-radius:14px 4px 14px 14px}
+.foto{height:90px;border-radius:8px;display:block;margin-bottom:4px}
+.striscia{padding:12px 28px}.striscia:empty{display:none}#avviso{background:#3a1620;color:#ffd5d9}#lavoro{background:#0d2a4d;color:var(--chiaro)}
+@media(max-width:1050px){.bambola{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bambola .posto{grid-area:auto!important}.centro{display:none}.pagina{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){body{grid-template-columns:60px minmax(0,1fr)}#lato{padding:16px 8px}#lato a{justify-content:center;padding:10px}#lato a span,.marchio span,#luce span{display:none}.marchio{padding:0 6px 16px}#luce{justify-content:center}main,#cima{padding-left:16px;padding-right:16px}}
+</style>
+<nav id="lato" aria-label="Menu">
+  <div class="marchio"><img src="/icona.ico" alt=""><span>D4 Tracker</span></div>
+  <a href="#home" data-i="casa"><span id="nHome"></span></a>
+  <a href="#build" data-i="scudo"><span id="nBuild"></span></a>
+  <a href="#corsa" data-i="bersaglio"><span id="nCorsa"></span></a>
+  <a href="#pezzi" data-i="borsa"><span id="nPezzi"></span></a>
+  <a href="#cerca" data-i="mirino"><span id="nCerca"></span></a>
+  <a href="#mappa" data-i="mondo"><span id="nMappa"></span></a>
+  <a href="#eventi" data-i="orologio"><span id="nEventi"></span></a>
+  <a href="#ai" data-i="stella"><span id="nAi"></span></a>
+  <a href="#progressi" data-i="grafico"><span id="nProgressi"></span></a>
+  <a href="#impostazioni" data-i="cursori"><span id="nImpostazioni"></span></a>
+  <div id="luce"><i></i><span id="statoLettura"></span></div>
+</nav>
+<div id="corpo">
+  <header id="cima"><h1 id="titolo"></h1><div id="build"></div></header>
+  <div id="avviso" class="striscia" role="alert"></div><div id="lavoro" class="striscia" role="status"></div>
+  <main>
+    <div class="pagina" data-p="home">
+      <section class="largo"><h2 data-i="scudo"><span id="hStato"></span></h2><div id="riassunto"></div></section>
+      <section class="largo"><h2 data-i="orologio"><span id="hProssimi"></span></h2><div id="prossimi"></div></section>
+      <section><h2 data-i="lampo"><span id="hConsigli"></span></h2><div id="consigli"></div></section>
+      <section><div class="capo"><h2 data-i="stella"><span id="hAnalisi"></span></h2><button class="mini" data-c="analizza" id="bAnalizza"></button></div><div id="analisi"></div></section>
+    </div>
+    <div class="pagina" data-p="build">
+      <section class="largo"><h2 data-i="piu"><span id="hLink"></span></h2>
+        <form id="fLink" class="fila"><input id="url" type="url" class="cresce" required><button class="forte" id="bLink"></button></form>
+        <div id="pagina"></div>
+        <details style="margin-top:12px"><summary class="tenue piccolo" id="sIncolla"></summary><textarea id="incolla" rows="4" style="margin:8px 0"></textarea><button id="bIncolla"></button></details></section>
+      <section class="largo"><h2 data-i="scudo"><span id="hConfronto"></span></h2><div id="confronto"></div></section>
+      <section class="largo" id="sAbilita"><h2 data-i="lampo"><span id="hAbilita"></span></h2><div id="abilita"></div></section>
+      <section class="largo" id="sParagon"><h2 data-i="stella"><span id="hParagon"></span></h2><div id="paragonBuild"></div></section>
+      <section class="largo" id="sMerc"><h2 data-i="scudo"><span id="hMerc"></span></h2><div id="merc"></div></section>
+      <section class="largo guida" id="sGioca"><h2 data-i="lampo"><span id="hGioca"></span></h2><div id="gioca"></div></section>
+      <section class="largo guida" id="sFaq"><h2 data-i="occhio"><span id="hFaq"></span></h2><div id="faq"></div></section>
+      <section class="largo" id="sTal"><h2 data-i="Talismano"><span id="hTal"></span></h2><div id="tal"></div></section>
+    </div>
+    <div class="pagina" data-p="corsa">
+      <section class="largo"><div class="capo"><h2 data-i="bersaglio"><span id="hCorsa"></span></h2><div class="fila" id="bottoniCorsa"></div></div><div id="corsa"></div></section>
+      <section class="largo"><h2 data-i="scudo"><span id="hFossa"></span></h2><div id="fossa"></div></section>
+      <section class="largo"><h2 data-i="stella"><span id="hGlifi"></span></h2><div id="glifi"></div></section>
+      <section class="largo"><h2 data-i="orologio"><span id="hCorse"></span></h2><div id="corse"></div></section>
+    </div>
+    <div class="pagina" data-p="pezzi"><section class="largo"><h2 data-i="borsa"><span id="hPezzi"></span></h2><div id="pezzi"></div></section></div>
+    <div class="pagina" data-p="cerca"><section class="largo"><h2 data-i="mirino"><span id="hCercare"></span></h2><div id="cercare"></div></section></div>
+    <div class="pagina" data-p="mappa"><section class="largo"><div class="capo"><h2 data-i="mondo"><span id="hMappa"></span></h2><button class="mini" data-c="meta" id="bMeta"></button></div>
+      <form id="fLuogo" class="fila" style="margin-bottom:12px"><input id="luogo" class="cresce" autocomplete="off"></form><div id="luoghi" class="fila" style="margin-bottom:12px"></div><div id="meta" style="margin-bottom:12px"></div><div id="mondo"></div></section></div>
+    <div class="pagina" data-p="eventi">
+      <section class="largo"><h2 data-i="teschio"><span id="hBoss"></span></h2><div id="boss"></div></section>
+      <section class="largo"><h2 data-i="mondo"><span id="hMaree"></span></h2><div id="maree"></div></section>
+    </div>
+    <div class="pagina" data-p="ai">
+      <section class="largo"><div class="capo"><h2 data-i="stella"><span id="hChat"></span></h2><button class="mini" data-c="svuota_chat" id="bChat"></button></div>
+        <div id="chat" aria-live="polite"></div>
+        <form id="fChat" class="fila"><input id="domanda" class="cresce" maxlength="2000" autocomplete="off"><button class="forte" id="bChiedi"></button></form><p class="tenue piccolo" id="costo" style="margin-top:10px"></p></section>
+      <section class="largo"><h2 data-i="mirino"><label for="cercaWiki" id="lWiki"></label></h2><p class="tenue piccolo" id="aiutoWiki" style="margin-bottom:10px"></p><form id="fWiki" class="fila"><input id="cercaWiki" class="cresce" maxlength="200" autocomplete="off"></form><div id="wiki"></div></section>
+      <section class="largo"><h2 data-i="penna"><label for="note" id="lNote"></label></h2><textarea id="note" rows="4"></textarea></section>
+    </div>
+    <div class="pagina" data-p="progressi">
+      <section class="largo"><h2 data-i="grafico"><span id="hStat"></span></h2><div id="stat"></div></section>
+      <section class="largo"><h2 data-i="orologio"><span id="hSessioni"></span></h2><div id="sessioni"></div></section>
+    </div>
+    <div class="pagina" data-p="impostazioni">
+      <section><h2 data-i="cursori"><span id="hGenerali"></span></h2>
+        <div class="fila" style="justify-content:space-between;margin-bottom:16px"><span id="lLingua"></span><div class="lingua" role="group" aria-label="Language / Lingua"><button data-c="lingua" data-lingua="it">Italiano</button><button data-c="lingua" data-lingua="en">English</button></div></div>
+        <div class="fila" style="justify-content:space-between;margin-bottom:16px"><label for="ai" id="lAi"></label><select id="ai"><option value="claude">Claude</option><option value="ollama"></option></select></div>
+        <label class="fila" style="flex-wrap:nowrap;margin-bottom:12px"><input type="checkbox" id="auto"><span id="lAuto"></span></label>
+        <label class="fila" style="flex-wrap:nowrap"><input type="checkbox" id="overlay"><span id="lOverlay"></span></label>
+        <div class="fila" style="justify-content:space-between;margin-top:16px"><span id="lTasto"></span><button id="bTasto"></button></div><p id="aiutoTasto" class="tenue piccolo" style="margin-top:6px"></p>
+        <h2 style="margin:20px 0 6px" id="hRiquadri"></h2><p id="aiutoRiquadri" class="tenue piccolo" style="margin-bottom:10px"></p><div id="scelte"></div>
+        <div class="fila" style="margin-top:12px"><button data-c="modifica" id="bModifica"></button><button class="mini" data-c="riquadro" data-ripristina="1" id="bRipristina"></button></div></section>
+      <section><h2 data-i="occhio"><span id="hLettura"></span></h2><p id="aiuto" style="margin-bottom:14px"></p><p id="versione" class="tenue piccolo" style="margin-bottom:14px"></p><div class="fila"><button id="bScan"></button><button id="bFoto"></button></div></section>
+      <section class="largo"><h2 data-i="foto"><span id="hFoto"></span></h2><p class="tenue piccolo" id="aiutoFoto" style="margin-bottom:12px"></p><div id="foto" class="fila"></div></section>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ICONE = { bersaglio: 'M12 2l9 5v10l-9 5-9-5V7zM12 7l4 5-4 5-4-5z', casa: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5', scudo: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4', borsa: 'M5 8h14l1 13H4zM9 10V6a3 3 0 0 1 6 0v4',
+  mirino: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 1v4M12 19v4M1 12h4M19 12h4', stella: 'M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4',
+  grafico: 'M3 21h18M6 17v-5M12 17V5M18 17V9', cursori: 'M4 7h7M17 7h3M4 17h3M13 17h7M14 4a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10 14a3 3 0 1 0 0 6a3 3 0 0 0 0-6z', lampo: 'M13 2L5 13h6l-1 9 9-12h-6z', piu: 'M12 5v14M5 12h14',
+  penna: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', orologio: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v5l3 3', occhio: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z',
+  foto: 'M3 8h5l2-3h4l2 3h5v12H3zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7z', teschio: 'M12 3a8 8 0 0 0-5 14v4h10v-4a8 8 0 0 0-5-14zM9 11v1.5M15 11v1.5M10.5 21v-2.5M13.5 21v-2.5', mondo: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z',
+  Elmo: 'M5 20v-8a7 7 0 0 1 14 0v8h-5v-6h-4v6zM12 5v5', Torso: 'M8 3l4 2 4-2 5 4-3 4v10H6V11L3 7z', Guanti: 'M8 21v-5l-3-4 1.5-1.5L9 13V5a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v6V6a1.5 1.5 0 0 1 3 0v8l-2 3v4z', Pantaloni: 'M6 3h12l1 18h-5l-2-11-2 11H5zM6 7h12',
+  Stivali: 'M8 3h6v10l6 3v5H6v-6zM6 18h14', Amuleto: 'M5 3c0 6 3 9 7 9s7-3 7-9M12 12l3 4-3 5-3-5z', Anello: 'M12 9a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM9 3h6l2 2.5L12 9 7 5.5z', Arma: 'M20 4l-1 4L9 18l-3-3L16 5zM4 13l7 7M7 17l-3 3', 'Mano secondaria': 'M5 4h14v12H7a2 2 0 0 0-2 2zM5 18a2 2 0 0 0 2 2h12v-4M12 7v6M9 10h6',
+  Talismano: 'M12 3l7 9-7 9-7-9zM12 8l3 4-3 4-3-4z', Sigillo: 'M12 3l8 5v8l-8 5-8-5V8zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z' };
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONE[n] || ICONE.Sigillo}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', ic(x.dataset.i)));
+let s = { lingua: 'it' }, ultimo = '';
+const figura = (nome, tipo) => `<div class="figura">${s.icone?.[nome] ? `<img src="/icone/${e(s.icone[nome])}" alt="">` : ic(tipo.replace(/ \d$/, ''))}</div>`;
+const T = (it, en) => s.lingua === 'en' ? en : it, loc = () => T('it-IT', 'en-US');
+const num = n => n.toLocaleString(loc(), { useGrouping: 'always' }), data = d => new Date(d).toLocaleString(loc());
+const maiusc = t => t[0].toUpperCase() + t.slice(1);
+const NOMI = { robustezza: ['Robustezza', 'Toughness'], vita: ['Vita massima', 'Maximum life'], armatura: ['Armatura', 'Armor'], volonta: ['Volontà', 'Willpower'], fisico: ['Fisico', 'Physical'], fuoco: ['Fuoco', 'Fire'], fulmine: ['Fulmine', 'Lightning'], freddo: ['Freddo', 'Cold'], veleno: ['Veleno', 'Poison'], ombra: ['Ombra', 'Shadow'],
+  Elmo: ['Elmo', 'Helm'], Torso: ['Torso', 'Chest'], Guanti: ['Guanti', 'Gloves'], Pantaloni: ['Pantaloni', 'Pants'], Stivali: ['Stivali', 'Boots'], Amuleto: ['Amuleto', 'Amulet'], Anello: ['Anello', 'Ring'], Arma: ['Arma', 'Weapon'], 'Mano secondaria': ['Mano secondaria', 'Offhand'], Talismano: ['Talismano', 'Charm'], Sigillo: ['Sigillo', 'Seal'],
+  addosso: ['addosso', 'equipped'], inventario: ['inventario', 'inventory'], cassa: ['cassa', 'stash'], personaggio: ['personaggio', 'character'], paragon: ['Paragon', 'Paragon'], abilita: ['abilità', 'skills'],
+  now: ['subito', 'now'], find: ['da trovare', 'to find'], later: ['più avanti', 'later'], subito: ['subito', 'now'], 'da trovare': ['da trovare', 'to find'], 'più avanti': ['più avanti', 'later'] };
+const n_ = x => { const m = /^(.+) (\d)$/.exec(x); return m ? `${n_(m[1])} ${m[2]}` : NOMI[x] ? T(...NOMI[x]) : x; };
+const STATICI = {
+  nHome: ['Panoramica', 'Overview'], nBuild: ['Build', 'Build'], nPezzi: ['Oggetti', 'Items'], nCerca: ['Cosa cercare', 'Farm list'], nEventi: ['Eventi', 'Events'], nCorsa: ['Tracker', 'Tracker'], hCorsa: ['Corsa', 'Run'], hFossa: ['La Fossa', 'The Pit'], hGlifi: ['Glifi', 'Glyphs'], hCorse: ['Corse fatte', 'Past runs'], hAbilita: ['Abilità', 'Skills'], hParagon: ['Tabelloni Paragon e glifi', 'Paragon boards and glyphs'], hMerc: ['Mercenari', 'Mercenaries'], hGioca: ['Come si gioca', 'How to play it'], hFaq: ['Domande e consigli', 'FAQ and tips'], hTal: ['Talismano', 'Talisman'],
+  nMappa: ['Mappa', 'Map'], hMappa: ['Dove andare', 'Where to go'], bMeta: ['Togli la meta', 'Clear destination'], lWiki: ['Cerca nella wiki, senza AI', 'Search the wiki, no AI'],
+  hRiquadri: ['Riquadri sopra il gioco', 'Boxes on top of the game'], bRipristina: ['Rimetti come all\'inizio', 'Reset positions'], lTasto: ['Tasto che apre e chiude il riquadro nel gioco', 'Key that opens and closes the overlay in game'], hProssimi: ['Prossimi eventi', 'Coming up'], hBoss: ['Boss mondiali', 'World bosses'], hMaree: ['Maree infernali', 'Helltides'], nAi: ['Chiedi all\'AI', 'Ask the AI'], nProgressi: ['Progressi', 'Progress'], nImpostazioni: ['Impostazioni', 'Settings'],
+  hStato: ['Il tuo personaggio', 'Your character'], hLink: ['Aggiungi una build', 'Add a build'], hGenerali: ['Generali', 'General'], lLingua: ['Lingua', 'Language'], lAi: ['AI da usare', 'AI to use'], hFoto: ['Immagini per l\'AI', 'Pictures for the AI'],
+  bLink: ['Apri', 'Open'], sIncolla: ['Il sito non si apre? Incolla il testo della pagina', 'Site won\'t open? Paste the page text'], bIncolla: ['Importa il testo', 'Import text'],
+  hConfronto: ['Build contro il tuo personaggio', 'Build vs. your character'], hPezzi: ['Pezzi letti', 'Items read'], hChat: ['Chiedi all\'AI', 'Ask the AI'], bChat: ['Svuota chat', 'Clear chat'], bChiedi: ['Invia', 'Send'],
+  hCercare: ['Dove trovare quello che ti manca', 'Where to find what you\'re missing'], hSessioni: ['Sessioni di gioco', 'Play sessions'], lOverlay: ['Mostra il giudizio sopra il gioco (Diablo in finestra senza bordi)', 'Show the verdict on top of the game (Diablo in borderless window)'],
+  hConsigli: ['Cosa fare adesso', 'What to do now'], hAnalisi: ['Analisi automatica', 'Automatic analysis'], bAnalizza: ['Rifai adesso', 'Redo now'], lAuto: ['Rifalla da sola quando cambi equipaggiamento (al massimo ogni 15 minuti)', 'Redo it by itself when your gear changes (every 15 minutes at most)'],
+  lNote: ['La tua situazione e cosa non vuoi cambiare', 'Your situation and what you don\'t want to change'], hStat: ['Statistiche', 'Stats'], hLettura: ['Lettura dal gioco', 'Game reading'], bFoto: ['Fotografa schermata', 'Take a screenshot'],
+  aiutoFoto: ['Salvo da solo un\'immagine di personaggio, cassa, Paragon e abilità quando li apri. L\'AI riceve queste immagini: elimina quelle che non vuoi mandare.', 'I save a picture of your character, stash, Paragon and skills by myself when you open them. The AI receives these pictures: delete any you don\'t want sent.'] };
+const ATTRIBUTI = { url: ['Link della build: D4Guides, D4Builds, Mobalytics…', 'Build link: D4Guides, D4Builds, Mobalytics…'], incolla: ['Sul sito: Ctrl+A, Ctrl+C. Qui: Ctrl+V', 'On the site: Ctrl+A, Ctrl+C. Here: Ctrl+V'], luogo: ['Boss, dungeon o città: Duriel, Varshan, Cerrigar…', 'Boss, dungeon or town: Duriel, Varshan, Cerrigar…'], cercaWiki: ['Es.: Resplendent Spark, Cubo, rune', 'E.g. Resplendent Spark, Cube, runes'], domanda: ['Es.: quale anello cambio per primo?', 'E.g. which ring should I replace first?'] };
+let linguaMostrata;
+function traduciPagina() {
+  if (linguaMostrata === s.lingua) return; linguaMostrata = s.lingua;
+  document.documentElement.lang = s.lingua;
+  for (const [id, t] of Object.entries(STATICI)) $(id).textContent = T(...t);
+  for (const [id, t] of Object.entries(ATTRIBUTI)) { $(id).placeholder = T(...t); $(id).setAttribute('aria-label', T(...t)); }
+  $('ai').options[1].textContent = T('Locale (Ollama, lenta)', 'Local (Ollama, slow)');
+  mostraPagina();
+  document.querySelectorAll('[data-lingua]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lingua === s.lingua));
+}
+const PAGINE = { home: 'nHome', build: 'nBuild', corsa: 'nCorsa', pezzi: 'nPezzi', cerca: 'nCerca', mappa: 'nMappa', eventi: 'nEventi', ai: 'nAi', progressi: 'nProgressi', impostazioni: 'nImpostazioni' };
+function mostraPagina() {
+  const p = Object.hasOwn(PAGINE, location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  document.querySelectorAll('[data-p]').forEach(x => { x.hidden = x.dataset.p !== p; });
+  document.querySelectorAll('#lato a').forEach(a => a.hash === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('titolo').textContent = T(...STATICI[PAGINE[p]]);
+  if (p === 'mappa') disegnaMappa();
+  if (p === 'ai') $('chat').scrollTop = $('chat').scrollHeight;
+}
+addEventListener('hashchange', () => { mostraPagina(); scrollTo(0, 0); });
+const chiusa = () => T('L\'app si è chiusa: riaprila con D4 Tracker.exe.', 'The app has closed: open it again with D4 Tracker.exe.');
+let errore = '';
+function mostraErrore(t) { errore = t; $('avviso').textContent = t || s.avviso || ''; }
+async function chiama(cmd, dati = {}) {
+  mostraErrore('');
+  try {
+    const r = await fetch('/' + cmd, { method: 'POST', headers: { 'x-app': '1' }, body: JSON.stringify(dati) }), j = await r.json();
+    if (j.errore) mostraErrore(j.errore); else disegna(j);
+    return !j.errore;
+  } catch { mostraErrore(chiusa()); }
+}
+function metti(id, html) { if ($(id).dataset.h === html) return false; $(id).dataset.h = html; $(id).innerHTML = html; return true; } // ridisegna solo ciò che cambia
+function cella(c) {
+  if (c.stato === 'ok' && c.nonMitico) return `<span class="mettere">${T('Addosso, ma non Mitico', 'Equipped, but not Mythic')}</span> ${c.trovato.potere || ''}<div class="mettere piccolo">${T('La build vuole la versione Mitica', 'The build wants the Mythic version')}</div>`;
+  if (c.stato === 'ok') return `<span class="ok">${T('Addosso', 'Equipped')}</span> ${c.trovato.potere || ''}`;
+  if (c.stato === 'aspetto') return `<span class="ok">${T('Addosso', 'Equipped')}</span> ${c.trovato.potere || ''}<div class="mettere piccolo">${c.diverso ? T('Hai un altro aspetto: questo non ce l\'hai addosso', 'You have a different aspect: this one isn\'t equipped') : T('Aspetto non ancora letto: passaci sopra il mouse', 'Aspect not read yet: hover over it')}</div>`;
+  if (c.stato === 'scambiato') return `<span class="ok">${T('Addosso', 'Equipped')}</span> ${c.trovato.potere || ''}<div class="ok piccolo">✓ ${T('Aspetto giusto, ce l\'hai su', 'Right aspect, it\'s on your')} ${e(n_(c.su))}</div>`;
+  if (c.stato === 'visto') return `<span class="${c.dove === 'addosso' ? 'ok' : 'mettere'}">${maiusc(n_(c.dove))}</span><div class="tenue piccolo">${T('Visto dall\'icona, valori non letti', 'Seen by icon, rolls not read')}</div>`;
+  if (c.stato === 'da leggere') return `<span class="tenue">${T('Non ancora visto', 'Not seen yet')}</span>`;
+  if (c.stato === 'manca') return `<span class="manca">${T('Non trovato', 'Not found')}</span>`;
+  return `<span class="mettere">${T('Ce l\'hai', 'You own it')}: ${e(n_(c.trovato.dove))}</span>`;
+}
+// Posto di ogni pezzo: colonna e riga, come nella schermata del personaggio.
+const POSTI = { Elmo: [1, 1], Torso: [1, 2], Guanti: [1, 3], Pantaloni: [1, 4], Stivali: [1, 5], Arma: [1, 6], Amuleto: [3, 2], 'Anello 1': [3, 3], 'Anello 2': [3, 4], 'Mano secondaria': [3, 6] };
+// Cosa deve avere il pezzo: si vede passando il mouse sopra.
+const vuole = c => `<b class="${c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto'}">${e(c.nome)}</b>${c.mitico ? ` <span class="mitico">${T('versione Mitica', 'Mythic version')}</span>` : ''}\n<span class="tenue">${T('Deve avere', 'It has to have')}:</span>\n` +
+  (c.statistiche || []).map((x, i) => { const ho = c.trovato && !c.mancanti.includes(x), ga = c.prioritarie?.includes(x), mio = c.superiori?.[i];
+    return `${!c.trovato ? '•' : ho ? '<span class="ok">✓</span>' : '<span class="manca">✗</span>'} ${e(x)}${ga ? ` <span class="mettere">${T('Superiore', 'Greater Affix')}${ho && mio != null ? mio ? ' ✓' : T(', il tuo no', ', yours isn\'t') : ''}</span>` : ''}`; }).join('\n') +
+  [[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Aspetto in più', 'Extra aspect'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map(x => `\n<span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('');
+function bambola() {
+  const foto = s.schermate.personaggio;
+  return `<div class="bambola"><div class="centro">${foto ? `<div class="ritratto"><img src="/foto/${e(foto)}" alt="${T('Il tuo personaggio', 'Your character')}"></div>` : ic('scudo')}</div>${s.confronto.map(c => {
+    const [col, riga] = POSTI[c.slot] || [1, 7], bene = ['ok', 'aspetto', 'scambiato'].includes(c.stato) || (c.stato === 'visto' && c.dove === 'addosso');
+    return `<div class="posto ${col === 3 ? 'dx' : ''} ${!bene ? (c.stato === 'manca' ? 'male' : 'cosi') : c.mancanti.length || c.nonMitico || c.stato === 'aspetto' ? 'cosi' : 'bene'}" style="grid-area:${riga}/${col}" tabindex="0" data-tip="${e(vuole(c))}">${figura(c.nome, c.slot)}<div><span class="tenue piccolo">${e(n_(c.slot))}</span><div><b class="${c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto'}">${e(c.nome)}</b>${c.mitico ? ` <span class="mitico piccolo">${T('Mitico', 'Mythic')}</span>` : ''}</div>${cella(c)}
+      <div class="tenue piccolo">${c.attuale ? `${T('Ora', 'Now')}: ${e(c.attuale.mostra || c.attuale.nome)}<br>` : ''}${c.mancanti.length ? `${T('Mancano', 'Missing')}: ${e(c.mancanti.join(', '))}` : ''}</div>
+      <details class="piccolo"><summary class="tenue" data-tip="${e(vuole(c))}">${T('Come dovrebbe essere', 'How it should be')}</summary>${(c.statistiche || []).map(x => `${c.trovato ? c.mancanti.includes(x) ? '<span class="manca">✗</span> ' : '<span class="ok">✓</span> ' : ''}${e(x)}${c.prioritarie?.includes(x) ? ' <span class="mettere" title="Greater Affix">★</span>' : ''}`).join('<br>')}${[[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Aspetto in più', 'Extra aspect'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map(x => `<br><span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('')}</details></div></div>`;
+  }).join('')}</div><p class="tenue piccolo" style="margin-top:14px">${T('★ = la build lo vuole Superiore (Greater Affix). Bordo verde: a posto. Giallo: da migliorare o controllare. Rosso: non trovato.', '★ = the build wants it as a Greater Affix. Green border: good. Yellow: improve or check. Red: not found. Hover an item to see what it has to have.')}</p>`;
+}
+function talismano() {
+  return `${s.talismani.length ? `<div class="carte">${s.talismani.map(c => `<div class="carta posto ${c.stato === 'ok' ? c.mancanti.length ? 'cosi' : 'bene' : c.stato === 'manca' ? 'male' : 'cosi'}">${figura(c.nome, c.slot)}<div><span class="tenue piccolo">${e(n_(c.slot))}${c.set ? ` · ${e(c.set)}` : ''}</span><div><b class="${c.set ? 'ok' : 'unico'}">${e(c.nome)}</b></div>${cella(c)}
+    <div class="tenue piccolo">${c.trovato && c.trovato.mostra !== c.nome && c.set ? `${T('Hai', 'You have')} ${e(c.trovato.mostra)}: ${T('stesso set, va bene', 'same set, fine')}<br>` : ''}${c.attuale ? `${T('Ora', 'Now')}: ${e(c.attuale.mostra || c.attuale.nome)}<br>` : ''}${c.mancanti.length ? `${T('Mancano', 'Missing')}: ${e(c.mancanti.join(', '))}` : ''}</div></div></div>`).join('')}</div>` : ''}`;
+}
+// Le immagini salvate con un altro formato di schermo non combaciano con il ritaglio: meglio il disegno.
+document.addEventListener('load', ev => { const i = ev.target; if (i.closest?.('.ritratto') && Math.abs(i.naturalWidth / i.naturalHeight - 0.64) > 0.03) i.parentNode.outerHTML = ic('scudo'); }, true);
+// ---------- Build: Paragon, mercenari, guida ----------
+let g = { nodi: {} }, chiaveGuida = '', scelto = -1;
+async function caricaGuida() {
+  const k = [s.build, s.variante, s.nodiPronti].join(); if (k === chiaveGuida) return; chiaveGuida = k;
+  try { g = await (await fetch('/guida')).json(); disegnaBuild(); } catch { chiaveGuida = ''; }
+}
+const TINTE = { normal: ['#2a3140', '#9fb0cc', '#e9f0ff'], magic: ['#16305c', '#3f8cff', '#fff'], rare: ['#4a3d12', '#f2c534', '#fff'], legendary: ['#5a2c0c', '#ff8a2b', '#fff'], glyph_socket: ['#4a1414', '#ff5a4d', '#fff'], gate: ['#2b2f3a', '#c8ccd8', '#fff'] };
+const VERSI = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
+function tabellone(t, x0, y0) { // 21 x 21 caselle, girate come nel gioco: accese quelle della build
+  const presi = new Set(t.nodi), gira = { 0: (r, c) => [c, r], 90: (r, c) => [20 - r, c], 180: (r, c) => [20 - c, 20 - r], 270: (r, c) => [r, 20 - c] }[t.rotazione] || ((r, c) => [c, r]);
+  const lista = g.nodi[t.id] || t.nodi.map(n => { const [r, c] = n.split(',').map(Number); return { r, c, k: 'normal', i: '', n: '', t: '' }; }), presa = lista.find(n => k_(n) === 'glyph_socket');
+  let sopra = '';
+  if (presa && t.glifo) { const [x, y] = gira(presa.r, presa.c), R = (s.glifi[t.glifo] || t.livello) >= 50 ? 5 : (s.glifi[t.glifo] || t.livello) >= 25 ? 4 : 3, f = s.icone['glifo ' + t.glifo];
+    sopra = `<path d="M${x0 + x + .5} ${y0 + y - R}l${R + .5} ${R + .5}l${-R - .5} ${R + .5}l${-R - .5} ${-R - .5}z" fill="#ff5a4d14" stroke="#ff5a4d" stroke-width=".12" stroke-dasharray=".5 .3" pointer-events="none"/>${f ? `<image href="/icone/${e(f)}" x="${x0 + x - .35}" y="${y0 + y - .35}" width="1.7" height="1.7" pointer-events="none"/>` : ''}`; }
+  return `<g><rect x="${x0 - .4}" y="${y0 - .4}" width="21.8" height="21.8" rx=".8" fill="#0c111b" stroke="#2b3a56" stroke-width=".12"/>${lista.map(n => {
+    const [x, y] = gira(n.r, n.c), on = presi.has(n.r + ',' + n.c), [spento, acceso, segno] = TINTE[k_(n)], f = s.icone['nodo ' + n.i], grande = ['rare', 'legendary', 'glyph_socket'].includes(k_(n)) ? .02 : .09;
+    const tip = `<b>${e(n.n || NODI[k_(n)]?.[s.lingua === 'en' ? 1 : 0] || '')}</b> <span class="${on ? 'ok' : 'tenue'}">${on ? T('da prendere', 'take it') : T('non serve', 'not needed')}</span>\n${e(n.t)}${k_(n) === 'glyph_socket' && t.glifo ? `\n${T('Glifo', 'Glyph')}: ${e(t.glifo)}` : ''}`;
+    return `<g data-tip="${e(tip)}" opacity="${on ? 1 : .38}"><rect x="${x0 + x + grande}" y="${y0 + y + grande}" width="${1 - 2 * grande}" height="${1 - 2 * grande}" rx=".16" fill="${spento}" stroke="${on ? acceso : '#39445a'}" stroke-width="${on ? .11 : .05}"/>${f ? `<image href="/icone/${e(f)}" x="${x0 + x + .16}" y="${y0 + y + .16}" width=".68" height=".68"/>` : on ? `<circle cx="${x0 + x + .5}" cy="${y0 + y + .5}" r=".16" fill="${segno}"/>` : ''}</g>`; }).join('')}${sopra}</g>`;
+}
+const k_ = n => TINTE[n.k] ? n.k : 'normal', NODI = { normal: ['Nodo normale', 'Normal node'], magic: ['Nodo magico', 'Magic node'], rare: ['Nodo raro', 'Rare node'], legendary: ['Nodo leggendario', 'Legendary node'], glyph_socket: ['Incavo del glifo', 'Glyph socket'], gate: ['Porta', 'Gate'] };
+function paragon() {
+  const t = s.tabelloni, posti = []; if (scelto >= t.length) scelto = -1;
+  t.forEach((b, i) => { const p = posti[b.padre ?? i - 1] || [0, 1], v = i ? VERSI[b.uscita] || [0, -1] : [0, -1]; posti[i] = [p[0] + v[0], p[1] + v[1]]; });
+  const uno = scelto >= 0, xs = posti.map(p => p[0]), ys = posti.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), P = 24.6;
+  const vista = uno ? '-1 -2.6 23 24.6' : `-1 -2 ${(Math.max(...xs) - x0) * P + 23} ${(Math.max(...ys) - y0) * P + 24}`;
+  return `<div class="par"><nav aria-label="${T('Tabelloni', 'Boards')}"><button data-tab="-1" aria-pressed="${!uno}"><b>${T('Tutti insieme', 'All together')}</b></button>${t.map((b, i) => `<button data-tab="${i}" aria-pressed="${scelto === i}">${b.glifo ? img('glifo ' + b.glifo, true) : ''}<span><b>${i + 1}. ${e(b.nome)}</b><br><span class="tenue piccolo">${b.glifo ? `${e(b.glifo)} ${s.glifi[b.glifo] ? `${s.glifi[b.glifo]} / ` : ''}${b.livello}` : T('senza glifo', 'no glyph')} · ${b.nodi.length} ${T('nodi', 'nodes')}</span></span></button>`).join('')}
+    <p class="tenue piccolo">${T('Acceso: da prendere. Passa il mouse su una casella per leggerla. Rosso: portata del glifo. Rotella e trascinamento per muoverti.', 'Lit: take it. Hover a tile to read it. Red: glyph range. Wheel and drag to move.')}</p></nav>
+    <svg class="tela" viewBox="${vista}" role="img" aria-label="${T('Tabelloni Paragon della build', 'The build\'s Paragon boards')}">${t.map((b, i) => uno && i !== scelto ? '' : (([x, y]) => tabellone(b, x, y) + `<text x="${x + 10.5}" y="${y - .75}" text-anchor="middle" font-size="1.15" font-weight="700" fill="#eaf0fa">${e(b.nome)}</text>`)(uno ? [0, 0] : [(posti[i][0] - x0) * P, (posti[i][1] - y0) * P])).join('')}</svg></div>`;
+}
+// Il testo dell'autore della build: solo i pezzi di Markdown che usa davvero.
+const riga_ = t => e(t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function markdown(t) {
+  const out = []; let tipo = '';
+  for (const r of t.replace(/\[\/?(info|danger|warning|tip|spoiler)[^\]]*\]/g, '\n').split('\n')) {
+    const x = r.trim(), l = /^(?:[-*] (?:\[[ x]\] )?|\d+\. )/.exec(x), nuovo = !x ? '' : x[0] === '|' ? 'table' : l ? /^\d/.test(x) ? 'ol' : 'ul' : 'p';
+    if (nuovo !== tipo || nuovo === 'p') { if (tipo && tipo !== 'p') out.push(`</${tipo}>`); if (nuovo && nuovo !== 'p') out.push(`<${nuovo}>`); tipo = nuovo; }
+    if (!x) continue;
+    if (tipo === 'table') { if (!/^[|\s:-]+$/.test(x)) out.push(`<tr>${x.slice(1, -1).split('|').map(c => `<td>${riga_(c.trim())}`).join('')}</tr>`); }
+    else out.push(tipo === 'p' ? `<p>${/^#/.test(x) ? `<b>${riga_(x.replace(/^#+ /, ''))}</b>` : riga_(x)}</p>` : `<li>${riga_(x.slice(l[0].length))}</li>`);
+  }
+  if (tipo && tipo !== 'p') out.push(`</${tipo}>`);
+  return out.join('');
+}
+const DOMANDE = [[/^requirements/i, 'Cosa mi serve prima?', 'What do I need first?'], [/how the damage/i, 'Come fa danno?', 'How does it do damage?'], [/^soul shard/i, 'Quale Soul Shard?', 'Which Soul Shard?'], [/alternatives/i, 'E se mi manca un pezzo?', 'What if I\'m missing a piece?'], [/what the pieces/i, 'A cosa serve ogni pezzo?', 'What does each piece do?'], [/tempering/i, 'Tempre, gemme e potenziamenti?', 'Tempers, gems and masterworking?'], [/set bonuses/i, 'Cosa fanno i bonus dei set?', 'What do the set bonuses do?'], [/horadric items/i, 'Come funzionano gli oggetti Horadric?', 'How do Horadric items work?'], [/variants/i, 'Che differenza c\'è tra le varianti?', 'How do the variants differ?'], [/switching|upgrade path/i, 'Come passo alla variante dopo?', 'How do I move up a variant?'], [/new in/i, 'Cosa cambia in questa stagione?', 'What\'s new this season?']];
+function disegnaGuida() {
+  const sez = (g.testo || '').split(/^#{2,3} /m).map(x => { const i = x.indexOf('\n'); return [x.slice(0, i).trim(), x.slice(i + 1)]; }), trova = re => sez.find(([t]) => re.test(t))?.[1];
+  const giro = trova(/rotation|how to play|gameplay/i), errori = trova(/mistakes|tips/i), m = g.mercenari, faq = DOMANDE.map(([re, it, en]) => [T(it, en), trova(re)]).filter(x => x[1]?.trim());
+  $('sMerc').hidden = !m; $('sGioca').hidden = !giro && !g.pregi?.length; $('sFaq').hidden = !errori && !faq.length; $('sTal').hidden = !s.talismani.length;
+  metti('tal', talismano());
+  if (m) metti('merc', `<div class="carte">${m.primo ? `<div class="carta"><div class="figura">${ic('scudo')}</div><div><span class="tenue piccolo">${T('Viene con te', 'Comes with you')}</span><div><b>${e(m.primo.nome)}</b></div><div class="abilita" style="display:block"><ul>${m.primo.abilita.map(a => `<li class="piccolo">${s.icone['mercenario ' + a.nome] ? `<img src="/icone/${e(s.icone['mercenario ' + a.nome])}" alt="">` : ''}${e(a.nome)}</li>`).join('')}</ul></div></div></div>` : ''}
+    ${m.rinforzo ? `<div class="carta">${img('mercenario ' + m.rinforzo.abilita)}<div><span class="tenue piccolo">${T('Rinforzo', 'Reinforcement')}</span><div><b>${e(m.rinforzo.nome)}</b>: ${e(m.rinforzo.abilita)}</div><div class="tenue piccolo">${T('Arriva quando usi', 'Arrives when you use')} <b>${e(m.rinforzo.quando)}</b></div><div class="tenue piccolo" style="white-space:pre-line;margin-top:6px">${e(m.rinforzo.testo)}</div></div></div>` : ''}</div>`);
+  const lista = (t, c, x) => x?.length ? `<div><b class="${c}">${t}</b><ul>${x.map(y => `<li>${riga_(y)}</li>`).join('')}</ul></div>` : '';
+  metti('gioca', `${giro ? `<div style="display:grid;gap:10px">${markdown(giro)}</div>` : ''}<div class="pagina" style="margin-top:16px">${lista(T('Punti forti', 'Strengths'), 'ok', g.pregi)}${lista(T('Punti deboli', 'Weak points'), 'mettere', g.difetti)}</div>`);
+  metti('faq', `${errori ? `<details open><summary>${T('Errori da evitare', 'Mistakes to avoid')}</summary><div>${markdown(errori)}</div></details>` : ''}${faq.map(([q, r]) => `<details><summary>${q}</summary><div>${markdown(r)}</div></details>`).join('')}<p class="tenue piccolo">${T('Testo dell\'autore della build, da', 'Text by the build\'s author, from')} <a href="${e(/^https:/.test(g.url) ? g.url : '#')}" target="_blank" rel="noreferrer" style="color:var(--chiaro)">D4Guides</a>${T(' (in inglese)', '')}</p>`);
+}
+// Trascina e ingrandisci i tabelloni.
+let presa = null;
+const tela = ev => ev.target.closest?.('.tela'), vb = t => t.getAttribute('viewBox').split(' ').map(Number);
+document.addEventListener('wheel', ev => { const t = tela(ev); if (!t) return; ev.preventDefault();
+  const [x, y, w, h] = vb(t), q = t.getBoundingClientRect(), k = ev.deltaY > 0 ? 1.15 : 1 / 1.15, n = Math.max(8, Math.min(140, w * k)) / w, u = (ev.clientX - q.left) / q.width, v = (ev.clientY - q.top) / q.height; t.setAttribute('viewBox', [x + w * u * (1 - n), y + h * v * (1 - n), w * n, h * n].join(' ')); }, { passive: false });
+document.addEventListener('pointerdown', ev => { const t = tela(ev); if (t) presa = { t, x: ev.clientX, y: ev.clientY, v: vb(t) }; });
+document.addEventListener('pointermove', ev => { if (!presa) return; const q = presa.t.getBoundingClientRect(), [x, y, w, h] = presa.v, k = Math.max(w / q.width, h / q.height); presa.t.setAttribute('viewBox', [x - (ev.clientX - presa.x) * k, y - (ev.clientY - presa.y) * k, w, h].join(' ')); });
+document.addEventListener('pointerup', () => { presa = null; });
+// Riquadro che segue il mouse: il contenuto è già ripulito quando si scrive data-tip.
+const tip = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tip', hidden: true }));
+function mostraTip(x, px, py) { tip.hidden = !x || !!presa; if (tip.hidden) return; if (tip.da !== x.dataset.tip) tip.innerHTML = tip.da = x.dataset.tip; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, px + 16)) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, py + 16)) + 'px'; }
+document.addEventListener('pointermove', ev => mostraTip(ev.target.closest?.('[data-tip]'), ev.clientX, ev.clientY));
+document.addEventListener('focusin', ev => { const x = ev.target.closest('[data-tip]'); if (x?.matches(':focus-visible')) { const q = x.getBoundingClientRect(); mostraTip(x, q.left, q.bottom - 10); } });
+document.addEventListener('focusout', () => mostraTip(null));
+
+// ---------- Mappa ----------
+const M_ = { u: 0.6, v: 0.5, z: 2 }; let metaVista = null;
+const chip = l => l?.length ? `<div class="fila" style="margin-top:8px">${l.map(x => `<button class="mini" data-vai="${e(x.nome)}">◎ ${T('Mostra sulla mappa', 'Show on map')}: ${e(x.nome)}</button>`).join('')}</div>` : '';
+function disegnaMappa() {
+  const m = s.meta, k = m ? m.id ?? m.nome : null; if (!s.tane) return;
+  if (k !== metaVista) { metaVista = k; if (m?.u) { const t = m.tappa || m, d = Math.hypot(t.u - m.u, t.v - m.v) || 0.02; Object.assign(M_, { u: (m.u + t.u) / 2, v: (m.v + t.v) / 2, z: Math.max(3, Math.min(6, Math.round(Math.log2(260 / (512 * d))))) }); } }
+  $('bMeta').hidden = !m;
+  metti('meta', !m ? `<p class="tenue">${T('Scegli un boss o un luogo: ti dico da quale punto di trasporto partire, e nel gioco un cerchio lo segna sulla mappa aperta.', 'Pick a boss or a place: I tell you which waypoint to start from, and in the game a ring marks it on your open map.')}</p><div class="fila" style="margin-top:10px">${[...s.tane.map(x => x.boss), ...s.senzaIngresso].filter((x, i, a) => a.indexOf(x) === i).map(n => `<button class="mini" data-vai="${e(n)}">${e(n)}</button>`).join('')}</div>`
+    : m.senza ? `<p><b>${e(m.nome)}</b>: ${e(m.senza)}</p>` : `<div class="stat">${casella(T('Meta', 'Destination'), e(m.boss || m.nome), e(m.boss ? m.nome : m.zona))}${casella(T('Regione', 'Region'), e(m.regione || '-'), e(m.zona))}${m.tappa ? casella(T('Trasporto più vicino', 'Nearest waypoint'), e(m.tappa.nome), m.tappa.accanto ? T('è lì accanto', 'it\'s right there') : `${T('poi vai a', 'then go')} ${e(m.tappa.verso)}`) : ''}${m.chiave ? casella(T('Per aprire il forziere', 'To open the hoard'), e(m.chiave)) : ''}</div><p class="piccolo ${s.mappaVista ? 'ok' : 'tenue'}" style="margin-top:8px">${s.mappaVista ? T('✓ Vedo la mappa del gioco: il cerchio è lì.', '✓ I can see the game map: the ring is on it.') : T('Apri la mappa nel gioco: appena riconosco almeno tre nomi compare il cerchio.', 'Open the map in the game: the ring appears once I recognise at least three names.')}</p>`);
+  const b = $('mondo'), L_ = b.clientWidth, A = b.clientHeight; if (!L_) return;
+  const lato = 512 * 2 ** M_.z, x0 = L_ / 2 - M_.u * lato, y0 = A / 2 - M_.v * lato, out = [];
+  for (let x = Math.max(0, Math.floor(-x0 / 512)); x < Math.min(2 ** M_.z, (L_ - x0) / 512); x++) for (let y = Math.max(0, Math.floor(-y0 / 512)); y < Math.min(2 ** M_.z, (A - y0) / 512); y++) out.push(`<img src="/tessere/${M_.z}/${x}_${y}.webp" alt="" width="512" height="512" style="left:${x0 + x * 512}px;top:${y0 + y * 512}px" onerror="this.remove()">`);
+  const p = (q, c, n, vai) => `<button class="puntino ${c}" style="left:${x0 + q.u * lato}px;top:${y0 + q.v * lato}px" ${vai ? `data-vai="${e(vai)}"` : ''} aria-label="${e(n)}"></button><span class="nomeP" style="left:${x0 + q.u * lato}px;top:${y0 + q.v * lato + (c === 'scelto' ? 10 : 0)}px">${e(n)}</span>`;
+  out.push(...s.tane.filter(t => t.id !== m?.id).map(t => p(t, '', t.boss, t.boss)), m?.tappa ? p(m.tappa, 'tp', m.tappa.nome) : '', m?.u ? p(m, 'scelto', m.boss || m.nome) : '');
+  metti('mondo', out.join('') + `<div class="fila" style="position:absolute;right:12px;top:12px"><button data-zoom="1" aria-label="${T('Ingrandisci', 'Zoom in')}">+</button><button data-zoom="-1" aria-label="${T('Riduci', 'Zoom out')}">−</button></div>`);
+}
+const zoomMappa = d => { M_.z = Math.max(1, Math.min(6, M_.z + d)); disegnaMappa(); };
+let tiro = null;
+$('mondo').addEventListener('pointerdown', ev => { if (!ev.target.closest('button')) tiro = { x: ev.clientX, y: ev.clientY, u: M_.u, v: M_.v }; });
+addEventListener('pointermove', ev => { if (!tiro) return; const l = 512 * 2 ** M_.z; M_.u = Math.max(0, Math.min(1, tiro.u - (ev.clientX - tiro.x) / l)); M_.v = Math.max(0, Math.min(1, tiro.v - (ev.clientY - tiro.y) / l)); disegnaMappa(); });
+addEventListener('pointerup', () => { tiro = null; });
+$('mondo').addEventListener('wheel', ev => { ev.preventDefault(); if (Date.now() - (zoomMappa.t || 0) < 200) return; zoomMappa.t = Date.now(); zoomMappa(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
+$('fLuogo').onsubmit = ev => ev.preventDefault();
+$('luogo').oninput = async () => { const q = $('luogo').value.trim(), r = q.length > 1 ? await (await fetch('/luoghi?q=' + encodeURIComponent(q))).json() : []; if (q === $('luogo').value.trim()) metti('luoghi', r.map(x => `<button class="mini" data-vai-id="${x.id}">${e(x.boss ? x.boss + ' · ' : '')}${e(x.nome)} <span class="tenue">${e(x.regione)}</span></button>`).join('') || (q.length > 1 ? `<span class="tenue piccolo">${T('Niente con questo nome.', 'Nothing with that name.')}</span>` : '')); };
+let attesaWiki;
+$('fWiki').onsubmit = ev => { ev.preventDefault(); cercaWiki(); };
+$('cercaWiki').oninput = () => { clearTimeout(attesaWiki); attesaWiki = setTimeout(cercaWiki, 350); };
+async function cercaWiki() {
+  const q = $('cercaWiki').value.trim(), r = q.length > 2 ? await (await fetch('/wiki?q=' + encodeURIComponent(q))).json() : []; if (q !== $('cercaWiki').value.trim()) return;
+  metti('wiki', r.map(v => `<div class="boss"><div class="cresce"><b>${e(v.t)}</b> <span class="tag">${e(v.k)}</span><div class="piccolo">${e(v.x.length > 420 ? v.x.slice(0, 420) + '…' : v.x)}</div></div><div>${v.luogo != null ? `<button class="mini" data-vai-id="${v.luogo}">◎ ${T('Mappa', 'Map')}</button>` : v.u ? `<a class="tag" href="https://d4guides.gg${e(v.u)}" target="_blank" rel="noreferrer">D4Guides</a>` : ''}</div></div>`).join('') || (q.length > 2 ? `<p class="tenue" style="margin-top:10px">${T('Niente.', 'Nothing found.')}</p>` : ''));
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-vai],[data-vai-id],[data-tab],[data-zoom]'); if (!b) return; const d = b.dataset;
+  if (d.tab) { scelto = +d.tab; return disegnaBuild(); }
+  if (d.zoom) return zoomMappa(+d.zoom);
+  if (await chiama('meta', d.vaiId ? { id: d.vaiId } : { nome: d.vai })) { location.hash = '#mappa'; $('luogo').value = ''; metti('luoghi', ''); scrollTo(0, 0); }
+});
+// ---------- Tracker ----------
+const img = (chiave, tonda) => `<div class="figura ${tonda ? 'tonda' : ''}">${s.icone?.[chiave] ? `<img src="/icone/${e(s.icone[chiave])}" alt="">` : ic('stella')}</div>`;
+const mmss = t => { const x = Math.max(0, Math.floor(t)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+const volte = n => n.toLocaleString(loc(), { maximumFractionDigits: n < 10 ? 2 : 0 });
+const casella = (nome, valore, sotto = '') => `<div><span class="tenue piccolo">${nome}</span><b>${valore}</b>${sotto ? `<span class="tenue piccolo">${sotto}</span>` : ''}</div>`;
+const bottino = b => b.length ? `<div class="fila">${[...b].reverse().map(x => `<span class="tag" style="display:inline-flex;gap:6px;align-items:center${x.voluto ? ';color:var(--oro)' : ''}">${s.icone[x.nome] ? `<img src="/icone/${e(s.icone[x.nome])}" alt="" width="22" height="22">` : ''}${x.voluto ? '★ ' : ''}${e(x.nome)}</span>`).join('')}</div>` : '';
+let corsaVista = null;
+function disegnaCorsa() {
+  const c = s.corsa, f = s.fossa;
+  if (c && corsaVista !== c.inizio) { corsaVista = c.inizio; location.hash = '#corsa'; } // una corsa nuova apre da sola questa pagina, una volta
+  metti('bottoniCorsa', c ? `<button class="mini" data-c="corsa">${T('Termina', 'End run')}</button>` : `<button class="mini" data-c="corsa" data-tipo="fossa">${T('Avvia una Fossa a mano', 'Start a Pit by hand')}</button><button class="mini" data-c="corsa">${T('Avvia un\'altra corsa', 'Start another run')}</button>`);
+  metti('corsa', !c ? `<p class="tenue">${T('Parte da sola quando entri nella Fossa, in un dungeon, in una tana o nelle Orde. Se non parte, avviala a mano.', 'Starts by itself when you enter the Pit, a dungeon, a lair or the Hordes. If it doesn\'t, start it by hand.')}</p>` : `<div class="stat">${casella(T('Dove', 'Where'), e(c.titolo), c.piano ? `${T('Piano', 'Floor')} ${c.piano}` : '')}<div><span class="tenue piccolo">${T('Durata', 'Time')}</span><b data-da="${c.inizio}">${mmss((Date.now() - c.inizio) / 1000)}</b>${c.restano ? `<span class="tenue piccolo">${T('rimasti', 'left')} ${mmss(c.restano)}</span>` : ''}</div>
+    ${casella(T('Livelli fatti', 'Levels gained'), c.da ? '+' + volte(Math.max(0, c.a - c.da)) : '-', c.a ? `${T('ora', 'now')} ${Math.floor(c.a)}` : T('non ancora letto', 'not read yet'))}${casella(T('Bottino', 'Drops'), c.bottino.length)}</div><div style="margin-top:14px">${bottino(c.bottino) || `<p class="tenue piccolo">${T('Qui compaiono gli unici e i talismani visti a terra, e i pezzi su cui passi il mouse.', 'Uniques and charms seen on the ground show up here, plus the items you hover over.')}</p>`}</div>`);
+  const grado = s.grado || '';
+  if (!$('fossa').contains(document.activeElement)) metti('fossa', `<div class="fila" style="margin-bottom:14px"><label>${T('Grado', 'Tier')} <input class="numero" type="number" min="1" max="150" id="grado" value="${grado}"></label><label>${T('Potenziamenti in più dai Piani di guerra', 'Extra upgrades from War Plans')} <input class="numero" type="number" min="0" max="4" id="piani" value="${s.piani}"></label></div>
+    ${!f ? `<p class="tenue">${T('Scrivi il grado che vuoi fare, oppure entra nella Fossa: lo leggo da solo.', 'Type the tier you want to run, or enter the Pit: I read it by myself.')}</p>` : `<div class="stat">${casella(T('Danno che ti manca', 'Extra damage needed'), f.danno == null ? '?' : f.danno ? `~${num(f.danno)}%` : T('niente', 'none'), f.meglio ? T(`rispetto al grado ${f.meglio.grado} finito in ${volte(f.meglio.minuti)} min, per farcela in 15`, `compared with tier ${f.meglio.grado} cleared in ${volte(f.meglio.minuti)} min, to finish in 15`) : T('lo calcolo dopo la tua prima Fossa finita', 'I work it out after your first cleared Pit'))}
+    ${casella(T('Vita dei mostri', 'Monster health'), f.volte ? `×${volte(f.volte)}` : `+${f.perGrado}%`, f.volte ? T('rispetto al tuo grado migliore', 'compared with your best tier') : T('a ogni grado in più', 'for each tier above this'))}
+    ${casella(T('Robustezza consigliata', 'Suggested toughness'), f.robustezza ? `<span class="${f.mia >= f.robustezza ? 'ok' : f.mia ? 'mettere' : ''}">${num(f.robustezza)}</span>` : '-', `${f.tormento ? `${T('come Tormento', 'same as Torment')} ${f.tormento}` : ''}${f.mia ? ` · ${T('tu', 'you')} ${num(f.mia)}` : ''}`)}
+    ${casella(T('Potenziamenti dei glifi', 'Glyph upgrades'), f.tentativi, T('+1 se non muori', '+1 if you don\'t die'))}</div><p class="tenue piccolo" style="margin-top:10px">${T('Il gioco non scrive un danno richiesto: questi conti usano la crescita dei mostri di Maxroll. 15 minuti di tempo.', 'The game doesn\'t state a required damage: these numbers use Maxroll\'s monster scaling. 15-minute limit.')}</p>`}`);
+  if (!$('glifi').contains(document.activeElement)) metti('glifi', !s.pianoGlifi.length ? `<p class="tenue">${T('Serve una build di D4Guides con i tabelloni Paragon.', 'Needs a D4Guides build with Paragon boards.')}</p>` : `${s.adesso.length ? `<div class="stat" style="margin-bottom:14px">${s.adesso.map(x => casella(T('In questa Fossa', 'This Pit'), `${e(x.nome)} ×${x.volte}`, `${x.da} → ${x.a}`)).join('')}</div>` : ''}<table><tr><th>${T('In ordine', 'In order')}<th>${T('Il tuo livello', 'Your level')}<th>${T('Prossima tappa', 'Next goal')}<th>${f ? `${T('Al grado', 'At tier')} ${f.grado}` : ''}</tr>${s.pianoGlifi.map(g => `<tr><td><div class="fila">${img('glifo ' + g.nome, true)}<b>${e(g.nome)}</b></div><td><input class="numero" type="number" min="0" max="150" data-glifo="${e(g.nome)}" value="${g.livello || ''}" aria-label="${T('Livello di', 'Level of')} ${e(g.nome)}"><td>${g.livello >= g.obiettivo ? `<span class="ok">✓ ${T('a posto', 'done')}</span>` : `${g.tappa}<div class="tenue piccolo">${g.tappa === 25 ? T('portata 4', 'radius 4') : g.tappa === 50 ? T('portata 5, poi leggendario a 51', 'radius 5, then legendary at 51') : T('obiettivo della build', 'build goal')}</div>`}<td>${!g.livello || g.probabilita == null ? '<span class="tenue">-</span>' : `<span class="${g.probabilita >= 1 ? 'ok' : g.probabilita >= 0.5 ? 'mettere' : 'manca'}">${Math.round(g.probabilita * 100)}%</span> <span class="tenue">+${g.livelli}</span><div class="tenue piccolo">${T('sicuro dal grado', 'certain from tier')} ${Math.min(150, g.livello + 10)}</div>`}</tr>`).join('')}</table><p class="tenue piccolo" style="margin-top:10px">${T('Scrivi i tuoi livelli una volta. Se il gioco li mostra accanto al nome del glifo li aggiorno da solo. Passare da 50 a 51 costa 15.000 Frammenti di gemma.', 'Type your levels once. If the game shows them next to the glyph\'s name I update them by myself. Going from 50 to 51 costs 15,000 Gem Fragments.')}</p>`);
+  metti('corse', !s.corse.length ? `<p class="tenue">${T('Ancora nessuna.', 'None yet.')}</p>` : `<table><tr><th>${T('Quando', 'When')}<th>${T('Dove', 'Where')}<th>${T('Durata', 'Time')}<th>${T('Livelli', 'Levels')}<th>${T('Bottino', 'Drops')}</tr>${s.corse.map(x => `<tr><td>${data(x.inizio)}<td>${e(x.titolo)}${x.tipo === 'fossa' ? ` <button class="mini ${x.vinta ? 'ok' : ''}" data-c="vinta" data-inizio="${x.inizio}">${x.vinta ? '✓ ' + T('finita', 'cleared') : T('segna finita', 'mark cleared')}</button>` : ''}<td>${mmss((x.fine - x.inizio) / 1000)}<td>${x.da ? '+' + volte(Math.max(0, x.a - x.da)) : '-'}<td>${bottino(x.bottino) || '-'}</tr>`).join('')}</table><button class="mini" style="margin-top:12px" data-c="svuota_corse">${T('Svuota', 'Clear')}</button>`);
+}
+// ---------- Abilità e Paragon della build ----------
+function disegnaBuild() {
+  $('sAbilita').hidden = !s.abilita.length; $('sParagon').hidden = !s.tabelloni.length;
+  const slug = t => t.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'), barra = s.abilita.filter(a => a.tasto).sort((a, b) => a.tasto - b.tasto), resto = s.abilita.filter(a => !a.tasto);
+  const figli = a => resto.filter(x => x.di && x.di === slug(a.nome)), messi = new Set(barra.flatMap(figli)), altre = resto.filter(x => !messi.has(x));
+  const riga = x => `<li class="piccolo">${s.icone['abilita ' + x.nome + x.di] ? `<img src="/icone/${e(s.icone['abilita ' + x.nome + x.di])}" alt="">` : ''}${e(x.nome)}${x.gradi > 1 ? ` <span class="tenue">${x.gradi}</span>` : ''}</li>`;
+  metti('abilita', `<div class="abilita">${barra.map(a => `<div class="carta">${img('abilita ' + a.nome + a.di)}<div><span class="tenue piccolo">${T('Tasto', 'Slot')} ${a.tasto}</span><div><b>${e(a.nome)}</b> <span class="tag">${a.gradi}</span></div><ul>${figli(a).map(riga).join('')}</ul></div></div>`).join('')}${altre.length ? `<div class="carta"><div><b>${T('Passive e altri potenziamenti', 'Passives and other upgrades')}</b><ul>${altre.map(riga).join('')}</ul></div></div>` : ''}</div>`);
+  if (!presa) metti('paragonBuild', paragon());
+  disegnaGuida();
+}
+const COLORE = { tieni: 'ok', prova: 'ok', guarda: 'mettere', scarta: 'manca' };
+function scambio(g) {
+  if (!g) return '';
+  return `<p><b class="${COLORE[g.voto]}">${e(g.etichetta)}</b> ${e(g.perche)}</p>${g.contro ? `<table class="piccolo"><tr><th>${T('Se lo metti', 'If you equip it')}<th>${e(g.contro)}<th>${T('Questo', 'This one')}</tr>
+    ${g.robustezza ? `<tr><td>${T('Robustezza, scritta dal gioco quando l\'ho letto', 'Toughness, as the game said when I read it')}<td><td class="${g.robustezza > 0 ? 'ok' : 'manca'}">${g.robustezza > 0 ? '+' : ''}${g.robustezza}%</tr>` : ''}
+    ${g.differenze.map(d => `<tr><td>${d.voluta ? `<b>${e(d.nome)}</b>` : e(d.nome)}<td>${e(d.da)}<td class="${d.su ? 'ok' : 'manca'}">${d.su ? '▲' : '▼'} ${e(d.a)}</tr>`).join('')}</table><p class="tenue piccolo">${T('In grassetto quello che vuole la build. Tempre e gemme del tuo pezzo sono comprese, quindi uno nuovo parte svantaggiato.', 'Bold: what your build wants. Your item\'s tempers and gems are included, so a fresh one starts behind.')}</p>` : ''}`;
+}
+function durata(ms) { const m = Math.round(ms / 60e3); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; }
+function passo(x, k) {
+  const a = x.prima[k], b = x.dopo[k]; if (!b) return '-';
+  return num(b) + (a && a !== b ? `<div class="piccolo ${b > a ? 'ok' : 'manca'}">${b > a ? '+' : ''}${num(b - a)}</div>` : '');
+}
+function disegna(nuovo) {
+  const testo = JSON.stringify(nuovo); if (testo === ultimo) return; ultimo = testo; s = nuovo;
+  traduciPagina(); $('avviso').textContent = errore || s.avviso || '';
+  $('lavoro').textContent = s.lavoro; $('ai').value = s.ai; $('auto').checked = s.auto; $('overlay').checked = s.overlay;
+  if (!scelgoTasto) $('bTasto').textContent = s.tasto.nome;
+  $('aiutoTasto').textContent = s.tastoOccupato ? T('Un altro programma usa già questo tasto: scegline un altro.', 'Another program already uses this key: pick a different one.') : T('Premi il pulsante, poi il tasto che vuoi. Esc annulla.', 'Press the button, then the key you want. Esc cancels.');
+  $('aiutoTasto').className = s.tastoOccupato ? 'mettere piccolo' : 'tenue piccolo';
+  if (document.activeElement !== $('note')) $('note').value = s.note;
+  const b = s.builds.find(x => x.id === s.build);
+  metti('pagina', s.pagina ? `<div class="fila" style="margin-top:12px"><button class="forte" data-c="importa">${T('Importa questa pagina', 'Import this page')}</button><span class="tenue piccolo">${T('Nella finestra aperta scegli la variante, poi premi qui.', 'Pick the variant in the window that opened, then press here.')}</span></div>` : '');
+  metti('build', b ? `<div class="fila"><select id="sBuild" aria-label="Build">${s.builds.map(x => `<option value="${e(x.id)}" ${x === b ? 'selected' : ''}>${e(x.titolo)}</option>`).join('')}</select>
+      <select id="sVar" aria-label="${T('Variante', 'Variant')}">${b.varianti.map((v, i) => `<option value="${i}" ${i === s.variante ? 'selected' : ''}>${e(v)}</option>`).join('')}${b.altre.map(v => `<option value="altra:${e(v)}">${e(v)} (${T('da importare', 'not imported')})</option>`).join('')}</select>
+      <button class="mini" data-c="elimina_build" data-id="${e(b.id)}">${T('Elimina', 'Delete')}</button></div>` : `<a class="tag" href="#build">${T('Aggiungi una build per cominciare', 'Add a build to get started')}</a>`);
+  const pronti = s.confronto.filter(c => !c.nonMitico && ['ok', 'aspetto', 'scambiato'].includes(c.stato) || (c.stato === 'visto' && c.dove === 'addosso')).length, rob = s.stat.robustezza, scalino = s.scalini.findIndex(x => x > rob);
+  const tessera = (nome, valore, sotto, quota) => `<div><span class="tenue piccolo">${nome}</span><b>${valore}</b>${quota == null ? '' : `<div class="barra"><i style="width:${Math.max(2, Math.min(100, quota * 100))}%"></i></div>`}${sotto ? `<span class="tenue piccolo">${sotto}</span>` : ''}</div>`;
+  metti('riassunto', `<div class="stat">${[
+    b ? tessera(T('Slot della build a posto', 'Build slots filled'), `${pronti} / ${s.confronto.length}`, '', pronti / (s.confronto.length || 1)) : '',
+    rob ? tessera(n_('robustezza'), num(rob), scalino < 0 ? '' : T(`${num(s.scalini[scalino])} consigliati per Tormento ${scalino + 1}`, `${num(s.scalini[scalino])} suggested for Torment ${scalino + 1}`), scalino < 0 ? 1 : rob / s.scalini[scalino]) : '',
+    s.stat.vita ? tessera(n_('vita'), num(s.stat.vita)) : '', s.tormento ? tessera(T('Tormento', 'Torment'), s.tormento) : '', s.paragon ? tessera('Paragon', s.paragon) : '', tessera(T('Oggetti letti', 'Items read'), s.pezzi.length)].join('')}</div>`);
+  metti('confronto', !b ? `<p class="tenue">${T('Incolla qui sopra il link di una build.', 'Paste a build link above.')}</p>` : bambola());
+  metti('pezzi', s.pezzi.length ? ['addosso', 'inventario', 'cassa'].map(d => { const p = s.pezzi.filter(x => x.dove === d); return p.length ? `<details open style="margin-bottom:20px"><summary style="margin-bottom:12px"><b>${maiusc(n_(d))}</b> <span class="tag">${p.length}</span></summary><div class="carte">${p.map(x => `<div class="carta">${figura(x.mostra, x.tipo)}<div>
+    <div class="capo" style="margin:0;align-items:flex-start"><b>${e(x.mostra || x.nome)}</b><button class="mini" data-c="elimina_pezzo" data-id="${e(x.id)}" aria-label="${T('Elimina', 'Delete')} ${e(x.mostra || x.nome)}">✕</button></div>
+    <span class="tenue piccolo">${e(n_(x.tipo + (x.posto && x.dove === 'addosso' ? ' ' + x.posto : '')))} ${x.potere || ''}</span>${x.giudizio ? ` <span class="voto ${COLORE[x.giudizio.voto]}">${e(x.giudizio.etichetta)}</span>` : ''}
+    <details class="piccolo"><summary class="tenue">${x.giudizio ? T('Confronta', 'Compare') : T('Dettagli', 'Details')}</summary>${scambio(x.giudizio)}<div class="tenue">${x.righe.map(e).join('<br>')}</div></details></div></div>`).join('')}</div><button class="mini" style="margin-top:12px" data-c="svuota" data-dove="${d}">${T('Svuota', 'Clear')} ${e(n_(d))}</button></details>` : ''; }).join('') : `<p class="tenue">${T('Ancora nessuno. Li leggo da solo quando nel gioco ci passi sopra il mouse.', 'None yet. I read them by myself when you hover over them in the game.')}</p>`);
+  if (metti('chat', s.chat.map(m => `<div class="msg ${m.da === 'tu' ? 'tu' : ''}">${e(m.testo)}${chip(m.luoghi)}</div>`).join('') + (s.scrive ? `<p class="tenue">${T('Sta scrivendo…', 'Writing…')}</p>` : s.chat.length ? '' : `<p class="tenue">${T('Chiedi quello che vuoi: conosce la tua build, i tuoi pezzi e le tue statistiche.', 'Ask anything: it knows your build, your items and your stats.')}</p>`))) $('chat').scrollTop = $('chat').scrollHeight;
+  $('bChat').hidden = !s.chat.length; $('bChiedi').disabled = s.scrive;
+  metti('consigli', s.consigli.length ? `<ol class="passi">${s.consigli.slice(0, 8).map(c => `<li><div><b>${e(c.t)}</b><div class="tenue">${e(c.d)}</div>${chip(c.luoghi)}</div></li>`).join('')}</ol>` : `<p class="tenue">${T('Per ora niente da segnalare.', 'Nothing to report for now.')}</p>`);
+  const a = s.analisi;
+  metti('analisi', !a ? `<p class="tenue">${T('Arriva da sola dopo che scegli una build e apri il personaggio nel gioco.', 'It appears by itself after you choose a build and open your character in the game.')}</p>` : `${(a.lingua || 'it') !== s.lingua ? `<p class="mettere">${T('Scritta in inglese. Premi Rifai adesso per averla in italiano.', 'Written in Italian. Press Redo now to get it in English.')}</p>` : ''}<p>${e(a.riassunto)}</p><ol class="passi" style="margin:14px 0">${a.azioni.map(x => `<li><div><b>${e(x.titolo)}</b> <span class="tag">${e(n_(x.quando))}</span><div>${e(x.perche)}</div><div class="tenue">${e(x.come)}</div></div></li>`).join('')}</ol>${a.non_toccare.length ? `<p><b class="ok">${T('Non toccare', 'Don\'t touch')}:</b> ${e(a.non_toccare.join('; '))}</p>` : ''}${a.dubbi.length ? `<p class="tenue"><b>${T('Dubbi', 'Not sure about')}:</b> ${e(a.dubbi.join('; '))}</p>` : ''}<p class="tenue piccolo">${data(a.quando)}</p>`);
+  metti('cercare', !b ? `<p class="tenue">${T('Serve una build.', 'Choose a build first.')}</p>` : !s.cercare.length ? `<p class="ok">${T('Hai tutti gli unici della build.', 'You have every unique in this build.')}</p>` : `${s.cercare.map(g => `<div class="boss"><div class="figura">${ic(g.boss ? 'teschio' : 'mondo')}</div><div class="cresce"><b>${g.boss ? e(g.boss) : g.boss === '' ? T('Nessun boss fisso: dungeon, Maree infernali, Fossa', 'No fixed boss: dungeons, Helltides, the Pit') : T('Non so dove si trova', 'Source unknown')}</b>${g.boss ? chip([{ nome: g.boss }]) : ''}${g.pezzi.map(p => `<div>${e(p.nome)} <span class="tenue piccolo">${p.stato === 'manca' ? T('ti manca', 'missing') : p.stato === 'forse' ? T('slot non ancora letto', 'slot not read yet') : `${T('ce l\'hai, cercane uno con', 'you own it, look for one with')} ${e(p.mancanti.join(', '))}`}${p.variante ? ` · ${T('variante', 'variant')} ${e(p.variante)}` : ''}</span></div>`).join('')}</div></div>`).join('')}<p class="tenue piccolo">${T('Boss presi da D4Guides. Solo unici: gli aspetti si trovano ovunque.', 'Bosses from D4Guides. Uniques only: aspects drop anywhere.')}</p>`);
+  metti('sessioni', s.sessioni.length ? `<table><tr><th>${T('Quando', 'When')}<th>${n_('robustezza')}<th>${n_('vita')}<th>Paragon<th>${T('Tormento', 'Torment')}<th>${T('Pezzi nuovi', 'New items')}</tr>${[...s.sessioni].reverse().map(x => `<tr><td>${data(x.inizio)}<div class="tenue piccolo">${durata(x.fine - x.inizio)}</div><td>${passo(x, 'robustezza')}<td>${passo(x, 'vita')}<td>${passo(x, 'paragon')}<td>${passo(x, 'tormento')}<td>${x.nuovi}</tr>`).join('')}</table>` : `<p class="tenue">${T('La prima comincia quando apri Diablo con questa app accesa.', 'The first one starts when you open Diablo with this app running.')}</p>`);
+  const st = s.storico, prec = st.at(-2) || {};
+  metti('stat', Object.keys(s.stat).length ? `<div class="stat">${Object.keys(NOMI).filter(k => s.stat[k]).map(k => { const d = prec[k] ? s.stat[k] - prec[k] : 0; return `<div><span class="tenue piccolo">${n_(k)}</span><b>${num(s.stat[k])}</b>${['fisico', 'fuoco', 'fulmine', 'freddo', 'veleno', 'ombra'].includes(k) ? `<div class="barra" title="${T('Primo obiettivo', 'First goal')}: ${num(4000)}"><i style="width:${Math.min(100, s.stat[k] / 40)}%"></i></div>` : ''}${d ? `<span class="piccolo ${d > 0 ? 'ok' : 'manca'}">${d > 0 ? '+' : ''}${num(d)}</span>` : ''}</div>`; }).join('')}</div>
+    ${st.length > 1 ? `<details style="margin-top:12px"><summary class="tenue piccolo">${T('Storico', 'History')} (${st.length})</summary><table><tr><th>${T('Quando', 'When')}<th>${n_('robustezza')}<th>${n_('vita')}</tr>${st.slice(-20).reverse().map(x => `<tr><td>${data(x.quando)}<td>${x.robustezza ? num(x.robustezza) : '-'}<td>${x.vita ? num(x.vita) : '-'}</tr>`).join('')}</table></details>` : ''}` : `<p class="tenue">${T('Le leggo quando apri la scheda delle statistiche nel gioco.', 'I read them when you open the stats panel in the game.')}</p>`);
+  $('bScan').textContent = s.scansione ? T('Metti in pausa', 'Pause') : T('Riprendi lettura', 'Resume reading');
+  disegnaEventi(); disegnaCorsa(); disegnaBuild(); caricaGuida(); if (!tiro && location.hash === '#mappa') disegnaMappa();
+  $('costo').textContent = s.ai === 'ollama' ? T('Usi l\'AI locale: gratis, gira su questo PC.', 'You\'re using the local AI: free, it runs on this PC.') : T('Usa l\'abbonamento Claude di chi ha fatto l\'accesso su questo PC, mai quello di un altro. Conta nei suoi limiti, anche l\'analisi automatica. La ricerca nella wiki qui sotto è gratis.', 'Uses the Claude plan of whoever is signed in on this PC, never someone else\'s. It counts toward their limits, and so does the automatic analysis. The wiki search below is free.');
+  $('aiutoWiki').textContent = s.wiki ? T(`Scarico la wiki… ${s.wiki.fatte} / ${s.wiki.tutte}`, `Downloading the wiki… ${s.wiki.fatte} / ${s.wiki.tutte}`) : T(`${num(s.vociWiki)} voci sul PC: oggetti, aspetti, rune, Cubo, boss, guide. Si aggiorna ogni settimana. La usa anche l'AI.`, `${num(s.vociWiki)} entries on this PC: items, aspects, runes, Cube, bosses, guides. Updates weekly. The AI uses it too.`);
+  const tastoDue = /Ctrl\+/.test(s.tasto.nome) ? 'Shift+' + s.tasto.nome : 'Ctrl+' + s.tasto.nome;
+  $('aiutoRiquadri').textContent = T(`Nel gioco premi ${tastoDue} per spostarli, toglierli o aggiungerli. Ripremilo quando hai finito.`, `In the game press ${tastoDue} to move, remove or add them. Press it again when you're done.`);
+  $('bModifica').textContent = s.modifica ? T('Ho finito di sistemarli', 'Done arranging') : T('Sistemali nel gioco', 'Arrange them in the game');
+  metti('scelte', s.scelte.map(x => `<label class="fila" style="flex-wrap:nowrap;margin-bottom:6px"><input type="checkbox" data-riquadro="${x.id}" ${x.on ? 'checked' : ''}><span>${e(x.nome)}</span></label>`).join(''));
+  $('versione').textContent = s.versione ? `${T('Versione', 'Version')} ${s.versione}` : '';
+  $('luce').className = s.scansione ? s.gioco === 'ok' ? 'ok' : 'attesa' : '';
+  $('statoLettura').textContent = !s.scansione ? T('Lettura in pausa', 'Reading paused') : s.gioco === 'ok' ? T('Leggo dal gioco', 'Reading the game') : T('In attesa di Diablo', 'Waiting for Diablo');
+  $('aiuto').textContent = !s.scansione ? T('In pausa.', 'Paused.') : s.gioco !== 'ok' ? `${T('In attesa del gioco', 'Waiting for the game')}${s.statoGioco ? ` (${s.statoGioco})` : ''}.` : T(`Attiva. Pezzi letti: ${s.pezzi.length}. Gioca normalmente: leggo quello su cui passi il mouse e me lo ricordo. Il gioco può essere in italiano o in inglese.`, `Active. Items read: ${s.pezzi.length}. Just play: I read whatever you hover over and remember it. The game can be in English or Italian.`);
+  metti('foto', [...Object.entries(s.schermate).map(([k, f]) => [f, n_(k)]), ...s.foto.map(f => [f, T('tua', 'yours')])].map(([f, t]) => `<span class="piccolo"><img class="foto" src="/foto/${e(f)}" alt="${T('Schermata', 'Screenshot')}: ${e(t)}">${e(t)} <button class="mini" data-c="elimina_foto" data-nome="${e(f)}">${T('Elimina', 'Delete')}</button></span>`).join(''));
+  for (const x of [$('bLink'), $('bIncolla'), $('bAnalizza'), ...document.querySelectorAll('[data-c=importa]')]) x.disabled = !!s.lavoro;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-c]'); if (!b) return; const { c, h, ...d } = b.dataset;
+  if (c === 'svuota' && !confirm(T(`Cancello tutti i pezzi letti in "${n_(d.dove)}"?`, `Delete every item read in "${n_(d.dove)}"?`))) return;
+  if (c === 'elimina_build' && !confirm(T('Elimino questa build dall\'app?', 'Delete this build from the app?'))) return;
+  if (c === 'svuota_corse' && !confirm(T('Cancello tutte le corse fatte?', 'Delete every past run?'))) return;
+  if (c === 'svuota_chat' && !confirm(T('Cancello la chat?', 'Delete the chat?'))) return;
+  chiama(c, d);
+});
+document.addEventListener('change', ev => {
+  const t = ev.target, via = f => { t.blur(); f(); };
+  if (t.dataset.glifo) via(() => chiama('glifo', { nome: t.dataset.glifo, livello: t.value }));
+  if (t.dataset.riquadro) chiama('riquadro', { id: t.dataset.riquadro, on: t.checked });
+  if (t.id === 'grado' && t.value) via(() => chiama('grado', { grado: t.value }));
+  if (t.id === 'piani') via(() => chiama('piani', { piani: t.value }));
+  if (ev.target.id === 'sBuild') chiama('scegli', { build: ev.target.value, variante: 0 });
+  if (ev.target.id === 'sVar') ev.target.value.startsWith('altra:') ? chiama('altra', { nome: ev.target.value.slice(6) }) : chiama('scegli', { build: s.build, variante: ev.target.value });
+});
+$('fLink').onsubmit = async ev => { ev.preventDefault(); if (await chiama('link', { url: $('url').value })) $('url').value = ''; };
+$('bIncolla').onclick = async () => { if (await chiama('incolla', { testo: $('incolla').value })) $('incolla').value = ''; };
+$('bScan').onclick = () => chiama('scansione', { attiva: !s.scansione });
+$('bFoto').onclick = () => chiama('foto');
+$('ai').onchange = () => chiama('ai', { ai: $('ai').value });
+$('auto').onchange = () => chiama('auto', { attiva: $('auto').checked });
+$('overlay').onchange = () => chiama('overlay', { attiva: $('overlay').checked });
+let scelgoTasto = false;
+const lasciaTasto = () => { scelgoTasto = false; $('bTasto').textContent = s.tasto.nome; };
+$('bTasto').onclick = () => { scelgoTasto = true; $('bTasto').textContent = T('Premi un tasto…', 'Press a key…'); $('bTasto').focus(); };
+$('bTasto').onblur = lasciaTasto;
+$('bTasto').onkeydown = async ev => {
+  if (!scelgoTasto) return;
+  ev.preventDefault();
+  if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(ev.key)) return; // aspetta il tasto vero
+  if (ev.key !== 'Escape') {
+    const nome = /^Numpad/.test(ev.code) ? 'Num ' + ev.key : ev.key === ' ' ? 'Space' : ev.key.length === 1 ? ev.key.toUpperCase() : ev.key;
+    await chiama('tasto', { vk: ev.keyCode, mod: ev.altKey + 2 * ev.ctrlKey + 4 * ev.shiftKey, nome: `${ev.ctrlKey ? 'Ctrl+' : ''}${ev.altKey ? 'Alt+' : ''}${ev.shiftKey ? 'Shift+' : ''}${nome}` });
+  }
+  lasciaTasto();
+};
+$('note').onchange = () => chiama('note', { note: $('note').value });
+$('fChat').onsubmit = async ev => {
+  ev.preventDefault(); const t = $('domanda').value.trim(); if (!t || s.scrive) return;
+  $('domanda').value = ''; if (!await chiama('chiedi', { domanda: t }) && !$('domanda').value) $('domanda').value = t; // se fallisce la domanda non si perde
+};
+// Conti alla rovescia: i numeri cambiano ogni secondo, senza ridisegnare il resto.
+const ora_ = t => new Date(t).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+const giorno = t => new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString(loc(), { weekday: 'short' }) + ' ';
+function manca_(t) {
+  const x = Math.max(0, Math.round((t - Date.now()) / 1000)), h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, z = n => String(n).padStart(2, '0');
+  return x ? `${h ? h + ':' : ''}${h ? z(m) : m}:${z(x % 60)}` : T('adesso', 'now');
+}
+function disegnaEventi() {
+  if (!s.boss) return;
+  const nomi = b => b.boss.map(n => e(T(...n))).join(' + '), conto = t => `<b data-t="${t}">${manca_(t)}</b>`, p = s.boss[0];
+  const tessera = (nome, t, sotto) => `<div><span class="tenue piccolo">${nome}</span>${conto(t)}<span class="tenue piccolo">${sotto}</span></div>`;
+  const maree = tessera(T('Nuova zona, gioco base', 'New zone, base game'), s.maree.base, T('a ogni ora', 'every hour')) + tessera(T('Nuova zona, Nahantu e Skovos', 'New zone, Nahantu and Skovos'), s.maree.espansioni, T('a ogni mezza', 'at half past'));
+  const chiave = s.lingua + s.boss.map(b => b.t) + s.maree.base + s.maree.espansioni;
+  if (disegnaEventi.chiave !== chiave) {
+    disegnaEventi.chiave = chiave;
+    $('prossimi').innerHTML = `<div class="stat">${tessera(T('Boss mondiale: ', 'World boss: ') + nomi(p), p.t, T('alle ', 'at ') + ora_(p.t))}${maree}</div>`;
+    $('boss').innerHTML = s.boss.map(b => `<div class="boss"><div class="figura">${ic('teschio')}</div><div class="cresce"><b>${nomi(b)}</b><div class="tenue piccolo">${giorno(b.t)}${ora_(b.t)}</div></div><div>${conto(b.t)}</div></div>`).join('') + `<p class="tenue piccolo">${T('Compare sulla mappa 30 minuti prima e resta 15 minuti. Orari da D4Guides. Con Diablo aperto ti avviso a 10 e a 2 minuti.', 'Shows on the map 30 minutes before and stays for 15. Times from D4Guides. With Diablo open I remind you at 10 and 2 minutes.')}</p>`;
+    $('maree').innerHTML = `<div class="stat">${maree}</div><p class="tenue piccolo" style="margin-top:12px">${T('Dalla stagione 16 nelle zone del gioco base ce n\'è sempre una attiva.', 'Since Season 16 one is always active in the base-game zones.')}</p>`;
+  }
+  document.querySelectorAll('[data-t]').forEach(x => { x.textContent = manca_(+x.dataset.t); });
+}
+setInterval(() => { disegnaEventi(); document.querySelectorAll('[data-da]').forEach(x => { x.textContent = mmss((Date.now() - x.dataset.da) / 1000); }); }, 1000);
+async function aggiorna() {
+  try { disegna(await (await fetch('/stato')).json()); if (errore === chiusa()) mostraErrore(''); } catch { mostraErrore(chiusa()); }
+  setTimeout(aggiorna, 1500);
+}
+aggiorna();
+</script>
+</html>

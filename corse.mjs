@@ -139,3 +139,16 @@ export function revisione(c, d, lingua = 'it') {
   for (const x of (d.consigli || []).slice(0, 3)) di(false, x.t, x.d);
   return out;
 }
+
+// ---------- Quanto rende ogni attività ----------
+// [{nome, tipo, corse, minuti medi, oggetti e voluti all'ora, livelli all'ora}], dalla più lunga in totale. nome: corsa -> testo.
+export function rese(corse, nome, voluto) {
+  const g = new Map();
+  for (const c of corse) {
+    const ms = c.fine - c.inizio; if (!(ms > 30e3)) continue; // avviata e chiusa subito
+    const k = c.tipo === 'fossa' ? 'fossa' : nome(c), x = g.get(k) || { nome: nome(c).replace(c.tipo === 'fossa' ? / \d+$/ : /$^/, ''), tipo: c.tipo, corse: 0, ms: 0, oggetti: 0, voluti: 0, livelli: 0, msLivelli: 0 };
+    x.corse++; x.ms += ms; x.oggetti += c.bottino.length; x.voluti += c.bottino.filter(b => voluto(b.nome)).length; if (c.da && c.a >= c.da) { x.livelli += c.a - c.da; x.msLivelli += ms; } g.set(k, x);
+  }
+  const ora = (n, ms) => ms ? n / (ms / 36e5) : null;
+  return [...g.values()].sort((a, b) => b.ms - a.ms).map(x => ({ nome: x.nome, corse: x.corse, minuti: x.ms / x.corse / 60e3, oggetti: ora(x.oggetti, x.ms), voluti: ora(x.voluti, x.ms), livelli: ora(x.livelli, x.msLivelli), pochi: x.ms < 30 * 60e3 }));
+}

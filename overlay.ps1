@@ -65,15 +65,16 @@ function Show-Segno($s, $p, $r) {
 }
 $w = $principale.w; $h = $principale.h; $riquadri = @{}
 # Il tasto che apre e chiude: Windows lo passa solo a noi, e solo mentre Diablo è in primo piano.
-$script:premuto = $false; $script:sistema = $false; $script:trascino = $false; $script:tasto = ''; $script:esito = ''
-[System.Windows.Interop.HwndSource]::FromHwnd($h).AddHook([System.Windows.Interop.HwndSourceHook]{ param($a, $msg, $wp, $lp, $fatto) if ($msg -eq 0x312) { if ([int]$wp -eq 2) { $script:sistema = $true } else { $script:premuto = $true } }; [IntPtr]::Zero })
-function Set-Tasto($t) {
-  $k = if ($t) { "$($t.vk)|$($t.mod)" } else { '' }
+$script:premuto = $false; $script:sistema = $false; $script:aiuto = $false; $script:trascino = $false; $script:tasto = ''; $script:esito = ''
+[System.Windows.Interop.HwndSource]::FromHwnd($h).AddHook([System.Windows.Interop.HwndSourceHook]{ param($a, $msg, $wp, $lp, $fatto) if ($msg -eq 0x312) { if ([int]$wp -eq 2) { $script:sistema = $true } elseif ([int]$wp -eq 3) { $script:aiuto = $true } else { $script:premuto = $true } }; [IntPtr]::Zero })
+function Set-Tasto($t, $ai) {
+  $k = if ($t) { "$($t.vk)|$($t.mod)|$($ai.vk)|$($ai.mod)" } else { '' }
   if ($k -eq $script:tasto) { return }
-  if ($script:tasto) { [void][Ov]::UnregisterHotKey($h, 1); [void][Ov]::UnregisterHotKey($h, 2) }
+  if ($script:tasto) { [void][Ov]::UnregisterHotKey($h, 1); [void][Ov]::UnregisterHotKey($h, 2); [void][Ov]::UnregisterHotKey($h, 3) }
   $script:tasto = $k; $script:esito = ''
   if ($t) { $script:esito = '?k=' + [int][Ov]::RegisterHotKey($h, 1, [uint32](0x4000 -bor $t.mod), [uint32]$t.vk)
-    [void][Ov]::RegisterHotKey($h, 2, [uint32](0x4000 -bor $(if ($t.mod -band 2) { $t.mod -bxor 4 } else { $t.mod -bor 2 })), [uint32]$t.vk) }   # lo stesso tasto con Ctrl (o Maiusc): sistema i riquadri
+    [void][Ov]::RegisterHotKey($h, 2, [uint32](0x4000 -bor $(if ($t.mod -band 2) { $t.mod -bxor 4 } else { $t.mod -bor 2 })), [uint32]$t.vk)
+    $script:esito += [int][Ov]::RegisterHotKey($h, 3, [uint32](0x4000 -bor $ai.mod), [uint32]$ai.vk) }   # id 2: lo stesso tasto con Ctrl (o Maiusc): sistema i riquadri
 }
 function New-Testo($t, $colore, $dim) { $b = New-Object System.Windows.Controls.TextBlock; $b.Text = $t; $b.Foreground = $colore; $b.FontSize = $dim; $b.TextWrapping = 'Wrap'; $b }
 function Show-Righe($f, $o) {
@@ -136,6 +137,7 @@ function Show-Riquadri($o, $p, $r) {
 }
 function Hide-Tutto { $w.Hide(); $segno.Hide(); foreach ($f in $riquadri.Values) { $f.w.Hide() } }
 $web = New-Object System.Net.WebClient; $web.Proxy = $null; $web.Encoding = [Text.Encoding]::UTF8
+$script:suono = $null; $avviso = $(if (Test-Path "$env:WINDIR\Media\Windows Notify.wav") { New-Object System.Media.SoundPlayer "$env:WINDIR\Media\Windows Notify.wav" })
 $script:giri = 0; $script:errori = 0; $script:ultimo = ''
 
 function Update-Overlay {
@@ -149,10 +151,13 @@ function Update-Overlay {
   try {
     if ($script:premuto) { $script:premuto = $false; Send-App 'velo' '{}' }
     if ($script:sistema) { $script:sistema = $false; Send-App 'modifica' '{}' }
+    if ($script:aiuto) { $script:aiuto = $false; Send-App 'aiuto' '{}' }
     $json = $web.DownloadString("http://127.0.0.1:$Porta/overlay$($script:esito)"); $o = $json | ConvertFrom-Json; $script:errori = 0
   }
   catch { if (++$script:errori -ge 5) { [Environment]::Exit(0) }; Hide-Tutto; return }
-  if ($gioco) { Set-Tasto $o.tasto }
+  if ($gioco) { Set-Tasto $o.tasto $o.tastoAI }
+  if ($null -ne $script:suono -and $o.suono -gt $script:suono) { if ($avviso) { $avviso.Play() } else { [System.Media.SystemSounds]::Asterisk.Play() } }   # un oggetto buono sotto il mouse
+  $script:suono = $o.suono
   if (-not $gioco) { return }
   $r = New-Object Ov+R; $m = New-Object Ov+R; $p = New-Object Ov+P
   [void][Ov]::GetClientRect($g, [ref]$r); [void][Ov]::ClientToScreen($g, [ref]$p)

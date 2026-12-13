@@ -27,14 +27,14 @@ export function valori(righe) {
   return out;
 }
 // Dalla statistica scritta nella build alla chiave di valori(). null = non è un numero confrontabile.
-function voluta(t) {
+export function voluta(t) {
   if (/primary core stat/i.test(t)) return 'base';
   const gradi = t.match(/\bto ((?!all\b)[a-z].*)$/i);
   if (gradi) return 'to ' + gradi[1].trim();
   const nome = affisso(t.replace(/^x?\s*%?\s*/i, ''));
   return nome ? (/^x/i.test(t) ? 'x ' : '') + nome : null;
 }
-const corrisponde = (k, w) => w === 'base' ? BASE.includes(k) : w?.startsWith('to ') ? k.startsWith('to ') && somiglia(k, w) : k === w;
+export const corrisponde = (k, w) => w === 'base' ? BASE.includes(k) : w?.startsWith('to ') ? k.startsWith('to ') && somiglia(k, w) : k === w;
 const cerca = (vals, w) => vals[Object.keys(vals).find(k => corrisponde(k, w))]?.v || 0;
 
 function punteggio(nuovo, mio, v) {

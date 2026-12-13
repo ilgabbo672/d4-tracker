@@ -5,6 +5,8 @@ import * as E from './eventi.mjs';
 import * as I from './italiano.mjs';
 import * as C from './corse.mjs';
 import * as P from './paragon.mjs';
+import * as O from './officina.mjs';
+import * as R from './resistenze.mjs';
 import * as M from './mappa.mjs';
 import * as W from './wiki.mjs';
 
@@ -177,6 +179,36 @@ assert.deepEqual([f100('Pit 1 TAB 8:44 AM', 'Survival Mastery Failed')].map(x =>
 const m100 = {}; for (const [i, g] of [100, 100, 1, 100, 10].entries()) C.aggiornaCorsa(m100, { tipo: 'fossa', nome: '', grado: g, piano: i > 2 ? 2 : 1 }, i * 1000, {}); assert.deepEqual([m100.corsa.grado, m100.corsa.piani[2]], [100, 2000]);
 const inGioco = (...righe) => C.fossaFinita({ larghezza: 2560, altezza: 1440, righe }); assert.deepEqual([inGioco({ t: 'an Awakened Glyphstone', x: 2200, w: 300 }), inGioco({ t: 'Awakened Glyphstone', x: 1090, w: 270 }), inGioco({ t: 'Dungeon cleared', x: 2310, w: 180 })], [false, true, true]);
 assert.equal(C.leggiObelisco([{ t: 'Pit Level: 100 | Success Chance: 55%' }]), 100); assert.equal(C.leggiObelisco([{ t: 'Pit 1' }]), undefined);
+// officina: statistiche del pezzo, incanto e tempra lette dallo schermo (righe vere dell'OCR)
+const corazza = { tipo: 'Torso', nome: 'X', mostra: 'Petto', righe: ['X', 'Ancestral Legendary Chest Armor', '900 Item Power', '2,805 Armor', '+111 Willpower +[100-121]', '+500 Resistance to All Elements', '+3 Wrath Regeneration [3 - 4]', '+2,510 Poison Resistance [2,275 -', '2,800]', 'P', '+42% Critical Strike Damage [30 -', '501%', 'Imprinted: Hexed enemies are'] };
+assert.deepEqual(O.affissi(corazza).map(a => [a.v, a.nome, a.sup]), [[111, 'Willpower', false], [500, 'Resistance to All Elements', true], [3, 'Wrath Regeneration', false], [2510, 'Poison Resistance', false], [42, 'Critical Strike Damage', false]]);
+assert.equal(Math.round(O.tempra(corazza).quota * 100), 60);
+const riga = (x, y, t) => ({ x, y, w: 200, h: 20, t }), postoT = { slot: 'Torso', statistiche: ['Maximum Life', 'Willpower', 'Armor', 'Resistance to All Elements'], prioritarie: ['Maximum Life'], tempra: 'Maximum Life' };
+const banco = [riga(240, 83, 'To replace afix of'), riga(183, 402, '+111 Willpower'), riga(137, 464, '3 • +500 Resistance to All Elements'), riga(183, 531, '+3 Wrath Regeneration'), riga(162, 601, '• +2,510 Poison Resistance')];
+const lavora = (righe, p = corazza) => O.officina({ larghezza: 2560, altezza: 1440, righe }, [p], null, () => postoT, [postoT], 'en'), dice = o => o.righe.map(r => r.t).join('|');
+assert.match(dice(lavora(banco)), /Replace this one: \+3 Wrath Regeneration.*Aim for\|Maximum Life\|Armor/);
+const possibili = [...banco, riga(907, 59, '+3 Wrath Regeneration'), riga(800, 243, '+[1,226 - 1,4501 Maximum Life'), riga(800, 295, '+[153 - 1841 Life Regeneration'), riga(883, 465, '- 2,5001 Armor'), riga(800, 562, '+[3 - 4] Wrath Regeneration')];
+assert.match(dice(lavora(possibili)), /Replacing: Wrath Regeneration\|You can get here, best first\|Maximum Life\|Armor$/);
+const uscite = lavora([...banco, riga(930, 30, 'Affix to be replaced'), riga(907, 59, '+3 Wrath Regeneration'), riga(800, 243, '+1,320 Maximum Life'), riga(800, 295, '+160 Life Regeneration')]); assert.match(dice(uscite), /Take: Maximum Life/); assert.ok(uscite.segno.y > 0.17 && uscite.segno.y < 0.18);
+assert.match(dice(lavora([...banco, riga(930, 30, 'Affix to be replaced'), riga(907, 59, '+3 Wrath Regeneration'), riga(800, 295, '+160 Life Regeneration')])), /Keep the old one/);
+assert.match(dice(lavora([riga(50, 50, 'To add affixes onto'), riga(50, 400, '+42% Critical Strike Damage'), riga(50, 300, '+111 Willpower')])), /Temper to use: Maximum Life\|It has a different temper/);
+assert.match(dice(lavora([riga(240, 83, 'To replace affix of'), riga(183, 402, '+111 Willpower'), riga(150, 900, 'Item already has an enchanted affix')], { ...corazza })), /Temper|Hover over/); // un solo numero in comune non basta a riconoscere il pezzo
+assert.match(dice(O.officina({ larghezza: 2560, altezza: 1440, righe: [riga(240, 83, 'To replace affix of'), riga(183, 402, '+111 Willpower'), riga(150, 900, 'Item already has an enchanted affix')] }, [corazza], corazza, () => postoT, [postoT], 'en')), /Replacing: Willpower\|Aim for: Maximum Life\. Open/);
+assert.equal(O.officina({ larghezza: 2560, altezza: 1440, righe: [riga(5, 5, 'TRADE')] }, [corazza], null, () => postoT, []), null);
+// piano: incanta la statistica inutile, tempra quella giusta
+assert.deepEqual(O.piano([{ ...postoT, nome: 'Aspetto', stato: 'ok', trovato: corazza, mancanti: ['Maximum Life', 'Armor'] }], 'en').map(x => x.t), ['Chest: enchant Wrath Regeneration → Maximum Life', 'Chest: temper Maximum Life']);
+// resistenze: il gioco mostra 1.24 * (1000 + singola). L'anello 1 non è letto: la sua gemma (+900 veleno) si deduce
+const mette = (tipo, nome, righe, altro) => ({ tipo, nome, mostra: nome, dove: 'addosso', righe: ['900 Item Power', ...righe], ...altro }), g4 = n => Math.round(1.24 * (1000 + n));
+const vestito = [mette('Amuleto', 'A', ['+1,750 Physical Resistance']), mette('Anello', 'B', ['+900 Lightning Resistance'], { posto: 2 }), mette('Talismano', 'Linta of X', ['+1,801 Fire Resistance [1,800 - 2,274]']), mette('Talismano', 'Berú of X', ['+3 to Hellfire Skills [2 - 3]'])];
+const resiste = { fisico: g4(1750), fuoco: g4(1801), fulmine: g4(900), freddo: g4(0), veleno: g4(900), ombra: g4(0) }, freddo = mette('Talismano', 'Fer of X', ['+2,217 Cold Resistance [1,800 - 2,274]'], { dove: 'inventario' });
+assert.equal(R.modello(resiste, vestito).molt.toFixed(2), '1.24');
+const rp = R.pianoResistenze(resiste, [...vestito, freddo], null, 'en'), dopoDi = n => rp.righe.find(r => r.nome === n).dopo;
+assert.equal(rp.passi[0].t, 'Wear Fer of X instead of Berú of X'); assert.ok(dopoDi('cold') >= 3980, JSON.stringify(rp)); assert.ok(rp.passi.some(p => /^Ring 1: Flawless Emerald → /.test(p.t)));
+assert.equal(R.pianoResistenze(resiste, [...vestito, mette('Talismano', 'Linta of X', ['+2,217 Cold Resistance'], { dove: 'cassa' })], null, 'en').passi.some(p => /^Wear/.test(p.t) && !/instead of Linta/.test(p.t)), false); // due rune uguali dello stesso set non contano due volte
+assert.deepEqual(R.pianoResistenze({ ...resiste, fuoco: 100, freddo: 2000 }, vestito, null, 'en').passi, []); // conti che non tornano: nessun consiglio inventato
+assert.equal(R.pianoResistenze(Object.fromEntries(Object.keys(resiste).map(k => [k, 4100])), vestito, null), null);
+// resa delle attività
+assert.deepEqual(C.rese([{ tipo: 'fossa', grado: 60, inizio: 0, fine: 36e5, da: 10, a: 12, bottino: [{ nome: 'A' }, { nome: 'B' }] }, { tipo: 'fossa', inizio: 0, fine: 5e3, bottino: [] }], () => 'The Pit 60', n => n === 'A'), [{ nome: 'The Pit', corse: 1, minuti: 60, oggetti: 2, voluti: 1, livelli: 2, pochi: false }]);
 // ricerca delle build
 const schede = G.leggiSchede('<article class="build-card-ssr"><a href="/en/build/warlock-umbral-chains"><strong>Umbral Chains</strong><span class="build-card-ssr__meta"> — Warlock · Endgame · S-Tier · by Chrix </span></a></article>');
 assert.deepEqual(schede, [{ via: 'warlock-umbral-chains', nome: 'Umbral Chains', classe: 'Warlock', tipo: 'Endgame', grado: 'S-Tier', di: 'Chrix' }]);

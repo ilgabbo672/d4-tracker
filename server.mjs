@@ -154,7 +154,12 @@ let sessioneSalvata = 0;
 const ELENCHI = path.join(DATI, 'elenchi.json'); // luoghi chiusi e aperti, oggetti con l'icona: da D4Guides, una volta a settimana
 let elenchi = { chiusi: [], aperti: [], oggetti: {}, quando: 0 };
 try { elenchi = JSON.parse(fs.readFileSync(ELENCHI, 'utf8')); } catch { /* prima volta */ }
-const sito = async p => { const r = await fetch('https://d4guides.gg' + p, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20e3) }); if (!r.ok) throw Error('sito ' + r.status); return r.text(); };
+const sito = async (p, prova = 0) => {
+  const r = await fetch('https://d4guides.gg' + p, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20e3) });
+  if ((r.status === 429 || r.status >= 500) && prova < 3) { await new Promise(ok => setTimeout(ok, 4000 * (prova + 1))); return sito(p, prova + 1); } // il sito chiede di rallentare
+  if (!r.ok) throw Error('sito ' + r.status);
+  return r.text();
+};
 async function tabella(pagina, tipo) { // tutte le pagine di un elenco
   const tutto = {};
   for (let n = 1; n < 40; n++) { // dopo l'ultima pagina il sito risponde con un errore
@@ -282,6 +287,19 @@ async function aggiornaNodi() {
       }
       fs.writeFileSync(FILE_NODI, JSON.stringify(nodi));
     }
+    for (const k of ['normal', 'magic', 'rare', 'legendary', 'gate']) for (const o of k === 'gate' ? ['on'] : ['on', 'off']) await scaricaIcona({ nome: `medaglia ${k} ${o}`, icona: `/assets/img/ui/tooltip/medal_${k}_${o}.webp` });
+    await scaricaIcona({ nome: 'medaglia glyph_socket on', icona: '/assets/img/ui/tooltip/medal_socket.webp' });
+    const pulito = h => W.pieno('<h1>' + h), prima = Object.keys(nodi).length; // testi delle abilità e degli unici, parola per parola come nel gioco
+    for (const a of b.varianti.flatMap(v => v.abilita || [])) {
+      const s = a.di || G.slug(a.nome); if (nodi['a ' + s]) continue;
+      const h = await sito('/en/database/skills/' + s).catch(() => ''); if (!h) continue;
+      nodi['a ' + s] = { '': W.pieno(h).match(/ Description (.{5,900}?) Class /)?.[1] || '', ...Object.fromEntries([...h.matchAll(/db-upgrade__name">([\s\S]*?)<\/h3>\s*<p class="db-upgrade__desc">([\s\S]*?)<\/p>/g)].map(m => [pulito(m[1]), pulito(m[2])])) };
+    }
+    for (const n of new Set(b.varianti.flatMap(v => v.pezzi.filter(p => p.unico).map(p => p.nome)))) {
+      if (nodi['o ' + n]) continue;
+      const t = W.pieno(await sito('/en/database/items/' + G.slug(n)).catch(() => '')).match(/ Unique Effect (.{5,900}?) (?:Affixes|Flavor Text|Slot) /)?.[1]; if (t) nodi['o ' + n] = t;
+    }
+    if (Object.keys(nodi).length > prima) fs.writeFileSync(FILE_NODI, JSON.stringify(nodi));
     for (const n of new Map(servono.flatMap(id => nodi[id] || []).filter(n => /^\/assets\/img\/[\w/-]+\.webp$/.test(n.p)).map(n => [n.i, n])).values()) await scaricaIcona({ nome: 'nodo ' + n.i, icona: n.p });
   } catch { /* senza rete restano i tabelloni semplici */ } finally { cercoNodi = false; }
 }
@@ -737,7 +755,7 @@ const mostra = x => S.lingua === 'en' ? x : JSON.parse(I.nomiItaliani(JSON.strin
 function vista() {
   const c = L.confronta(variante(), S.pezzi, S.visti), tal = L.confrontaTalismani(variante(), S.pezzi);
   const { fonti, corse, corsa, ...resto } = S, v = variante(), grado = corsa?.grado || S.grado, varianti = buildAttiva()?.varianti || [];
-  return { ...resto, ...V, boss: E.prossimiBoss(Date.now(), S.ancora), maree: E.prossimeMaree(Date.now()), versione: process.env.D4_VERSIONE || '', icone, scalini: L.ROBUSTEZZA, pezzi: S.pezzi.map(p => ({ ...p, giudizio: mostra(giudica(p)) })), cercare: mostra(G.daCercare(varianti, variante(), S.pezzi, S.visti, fonti)), sessioni: S.sessioni.slice(-15), lavoro: V.lavoro && T(...LAVORI[V.lavoro]), statoGioco: statoGioco(V.gioco), confronto: mostra(c.map(x => ({ ...x, superiori: x.trovato ? (x.statistiche || []).map(n => L.superiore(x.trovato, n)) : [] }))), nodiPronti: tabelloni().filter(t => nodi[t.id]).length, talismani: mostra(tal), consigli: mostra(L.consigli(c, S.stat, S.lingua)).map(x => ({ ...x, luoghi: luoghi(x.t, x.d) })),
+  return { ...resto, ...V, boss: E.prossimiBoss(Date.now(), S.ancora), maree: E.prossimeMaree(Date.now()), versione: process.env.D4_VERSIONE || '', icone, scalini: L.ROBUSTEZZA, pezzi: S.pezzi.map(p => ({ ...p, giudizio: mostra(giudica(p)) })), cercare: mostra(G.daCercare(varianti, variante(), S.pezzi, S.visti, fonti)), sessioni: S.sessioni.slice(-15), lavoro: V.lavoro && T(...LAVORI[V.lavoro]), statoGioco: statoGioco(V.gioco), confronto: mostra(c.map(x => ({ ...x, superiori: x.trovato ? (x.statistiche || []).map(n => L.superiore(x.trovato, n)) : [] }))), nodiPronti: Object.keys(nodi).length + Object.values(fonti).filter(x => x.testi).length, talismani: mostra(tal), consigli: mostra(L.consigli(c, S.stat, S.lingua)).map(x => ({ ...x, luoghi: luoghi(x.t, x.d) })),
     meta: meta(), mappaVista: !!vistaMappa && Date.now() - vistaMappa.quando < 3000, tane: mondo.punti.filter(p => p.k === 'boss' && p.boss).map(p => ({ id: p.id, u: p.u, v: p.v, boss: p.boss, nome: nomePunto(p) })), senzaIngresso: Object.keys(M.SENZA_INGRESSO), vociWiki: indice.voci.length,
     corsa: vistaCorsa(corsa), corse: corse.slice(-20).reverse().map(vistaCorsa), fossa: gradoFossa(grado), adesso: C.questaCorsa(tabelloni(), S.glifi, grado, C.TENTATIVI + S.piani), pianoGlifi: C.pianoGlifi(tabelloni(), S.glifi, grado), abilita: v?.abilita || [], tabelloni: tabelloni(),
     scelte: Object.keys(RIQUADRI).map(id => ({ id, nome: T(...RIQUADRI[id]), on: accesi(id) })),
@@ -763,7 +781,9 @@ const server = http.createServer(async (q, r) => {
       const i = q.url.match(/^\/icone\/([\w-]+\.webp)$/)?.[1];
       if (i) return Object.values(icone).includes(i) ? fine(200, 'image/webp', fs.readFileSync(path.join(ICONE, i))) : json(404, {});
       if (q.url === '/icona.ico') return fine(200, 'image/x-icon', fs.readFileSync(path.join(QUI, 'icona.ico')));
-      if (q.url === '/guida') { const v = variante() || {}; return json(200, { testo: v.note || '', url: buildAttiva()?.url || '', mercenari: v.mercenari || null, pregi: v.pregi || [], difetti: v.difetti || [], nodi: Object.fromEntries(tabelloni().filter(t => nodi[t.id]).map(t => [t.id, nodi[t.id].map(({ p, ...n }) => n)])) }); }
+      if (q.url === '/guida') { const v = variante() || {}; return json(200, { testo: v.note || '', url: buildAttiva()?.url || '', mercenari: v.mercenari || null, pregi: v.pregi || [], difetti: v.difetti || [],
+        abilita: Object.fromEntries((v.abilita || []).map(a => { const t = nodi['a ' + (a.di || G.slug(a.nome))]; return [a.nome + a.di, t?.[a.di ? a.nome : ''] || t?.[a.nome] || '']; })),
+        oggetti: Object.fromEntries((v.pezzi || []).map(p => [p.nome, p.unico ? nodi['o ' + p.nome] || '' : T(...[1, 0].map(i => S.fonti[p.nome]?.testi?.[i] || S.fonti[p.nome]?.testi?.[0] || ''))])), nodi: Object.fromEntries(tabelloni().filter(t => nodi[t.id]).map(t => [t.id, nodi[t.id].map(({ p, ...n }) => n)])) }); }
       if (q.url === '/stato') return json(200, vista());
       if (/^\/overlay(\?k=[01])?$/.test(q.url)) {
         if (q.url.includes('=')) V.tastoOccupato = q.url.endsWith('0');
@@ -795,7 +815,9 @@ server.listen(PORTA, '127.0.0.1', () => {
   nominaPezzi();
   ciclo();
   if (S.corsa) { S.corsa.fine = S.corsa.vista; chiudiCorsa(S.corsa); S.corsa = null; ultimaFine = 0; } // l'app si era chiusa a metà corsa
-  completaBuild().then(aggiornaFonti).then(aggiornaNodi).then(aggiornaElenchi).then(aggiornaMondo).then(aggiornaWiki);
+  const scarica = () => completaBuild().then(aggiornaFonti).then(aggiornaNodi).then(aggiornaElenchi).then(aggiornaMondo).then(aggiornaWiki);
+  scarica();
+  setInterval(scarica, 10 * 60e3).unref(); // quello che c'è già non si riscarica
   allineaOrari();
   setInterval(allineaOrari, 6 * 3600e3).unref();
   if (process.argv.includes('--senza-finestra')) return;

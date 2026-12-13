@@ -1,0 +1,131 @@
+// Legge una build dal codice di una pagina Mobalytics copiato dal giocatore (Ctrl+U nel suo browser). Funzioni pure: nessuna richiesta al sito, che blocca i programmi.
+import { SLOT } from './logica.mjs';
+import { slug } from './giudizio.mjs';
+
+const POSTO = { helm: 'Elmo', 'chest-armor': 'Torso', gloves: 'Guanti', pants: 'Pantaloni', boots: 'Stivali', amulet: 'Amuleto', 'ring-1': 'Anello 1', 'ring-2': 'Anello 2', weapon: 'Arma', offhand: 'Mano secondaria' };
+const PICCOLE = new Set(['to', 'of', 'the', 'by', 'per', 'on', 'with', 'for', 'and', 'a']);
+export const titolo = id => String(id || '').split('-').map((p, i) => i && PICCOLE.has(p) ? p : p === 'evades' ? 'Evade\'s' : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+// "critical-strike-damage-multiplier" -> "x% Critical Strike Damage Multiplier", come le scrivono gioco e D4Guides.
+export const statistica = id => /-multipl?i?er$/.test(id) ? 'x% ' + titolo(id.replace(/-multipl?i?er$/, '-multiplier')) : titolo(id);
+// "worldly-endurance-maximum-life" = ricetta + statistica. Le ricette sono di due parole, a volte con notte o giorno.
+const tempra = id => statistica(id.replace(/^[a-z]+-[a-z]+-(?:(?:night|day)-)?/, ''));
+const bonusSet = id => id.startsWith('1-set-count-to-') ? '+1 to the set bonus count of ' + titolo(id.slice(15)) : titolo(id);
+
+// Il testo dell'autore, dal suo formato a Markdown.
+function scritto(n) {
+  const figli = sep => (n.children || []).map(scritto).join(sep);
+  switch (n.type) {
+    case 'text': return n.text || '';
+    case 'linebreak': return '\n';
+    case 'static-data-widget': return n.label || '';
+    case 'heading': return `\n#### ${figli('').trim()}\n`;
+    case 'listitem': return `\n- ${figli('').trim()}`;
+    case 'tablecell': return figli(' ').replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/#### /g, '').trim();
+    case 'tablerow': return `\n| ${figli(' | ')} |`;
+    case 'paragraph': case 'list': case 'table': return `\n${figli('')}\n`;
+    default: return figli('');
+  }
+}
+function testi(o, fuori = []) { // ogni testo dentro un riquadro della pagina
+  if (o && typeof o === 'object') { if (o.root?.children) fuori.push(scritto(o.root)); else Object.values(o).forEach(x => testi(x, fuori)); }
+  return fuori;
+}
+const SALTA = /Discovery|Promo|LootFilter|Comments|Changelog|TableOfContent|Video|Tracking/;
+function guida(contenuto, ids, visti = new Set()) {
+  const per = Object.fromEntries(contenuto.map(c => [c.id, c])), out = [];
+  (function apri(lista) {
+    for (const id of lista || []) {
+      const c = per[id]; if (!c || visti.has(id)) continue; visti.add(id);
+      const { childrenIds, childrenVariants, ...d } = c.data || {};
+      if (!SALTA.test(c.__typename || '') && !/^changelog$/i.test(d.title || '') && !childrenVariants) { const t = testi(d).join('\n').replace(/[\u200b-\u200f\u2060-\u2064\ufeff]/g, '').replace(/\n{3,}/g, '\n\n').trim(); if (t) out.push(`## ${d.title || 'Guide'}\n${t}`); }
+      apri(childrenIds);
+    }
+  })(ids);
+  return out;
+}
+
+// Il pulsante nella barra dei preferiti: manda all'app la pagina che il giocatore ha aperto, lo stesso codice di Ctrl+U. Parte solo con un clic. Il meta serve perché da https a 127.0.0.1 il browser scriverebbe "Origin: null", che l'app rifiuta.
+export const pulsante = (porta, en) => `javascript:(async()=>{if(!/(^|\\.)mobalytics\\.gg$/.test(location.hostname)||!location.pathname.startsWith('/diablo-4/'))return alert(${JSON.stringify(en ? 'Open a Diablo 4 build on Mobalytics first.' : 'Apri prima una build di Diablo 4 su Mobalytics.')});const f=document.createElement('form'),t=document.createElement('textarea'),m=document.createElement('meta');m.name='referrer';m.content='origin';document.head.append(m);f.method='post';f.enctype='text/plain';f.action='http://127.0.0.1:${porta}/mobalytics';t.name='t';t.value=await(await fetch(location.href)).text();f.hidden=true;f.append(t);document.body.append(f);f.submit()})()`;
+// Aggiunge il pulsante ai preferiti del browser dell'app senza toccare gli altri. null = è già a posto.
+export function conPulsante(preferiti, nome, url) {
+  const p = preferiti?.roots?.bookmark_bar ? structuredClone(preferiti) : { version: 1, roots: { bookmark_bar: { children: [], id: '1', name: 'Bookmarks bar', type: 'folder' }, other: { children: [], id: '2', name: 'Other bookmarks', type: 'folder' }, synced: { children: [], id: '3', name: 'Mobile bookmarks', type: 'folder' } } };
+  const barra = p.roots.bookmark_bar.children ??= [], mio = barra.find(x => /^javascript:.*127\.0\.0\.1.*\/mobalytics/.test(x.url || ''));
+  if (mio?.url === url && mio.name === nome) return null;
+  const ids = []; (function conta(n) { if (n?.id) ids.push(+n.id || 0); n?.children?.forEach(conta); })({ children: Object.values(p.roots) });
+  if (mio) Object.assign(mio, { name: nome, url }); else barra.unshift({ id: String(Math.max(3, ...ids) + 1), name: nome, type: 'url', url });
+  delete p.checksum; // il browser lo ricalcola
+  return p;
+}
+
+export const eMobalytics = testo => testo.includes('__PRELOADED_STATE__');
+function documento(testo) {
+  const i = testo.indexOf('{', testo.indexOf('__PRELOADED_STATE__')), f = testo.indexOf('</script>', i), pezzo = testo.slice(i, f < 0 ? undefined : f);
+  let stato; try { stato = JSON.parse(pezzo.slice(0, pezzo.lastIndexOf('}') + 1).replace(/:undefined\b/g, ':null')); } catch { return null; }
+  const query = stato?.diablo4State?.apollo?.graphqlV2?.queries;
+  return (Array.isArray(query) ? query : []).flatMap(q => q?.state?.data || []).map(x => x?.game?.documents?.userGeneratedDocumentBySlug?.data).find(d => d?.data?.buildVariants?.values?.length) || null;
+}
+
+// I tabelloni hanno una casella sulla griglia (x = in giù, y = a destra): qui diventano "attaccato a quale, da che lato".
+function tavole(p, classe, { tabelloni, glifi }) {
+  const senza = s => String(s || '').replace(new RegExp(`^${classe}-`), ''), messi = [], numeri = Object.keys(tabelloni).map(Number), restano = (p?.boards || []).filter(b => b?.board?.slug);
+  const trova = (tab, s) => Object.entries(tab).find(([, x]) => slug(x.nome) === s);
+  while (restano.length) {
+    let i = 0, padre = null, uscita = '';
+    if (messi.length) {
+      const lato = (a, b) => ({ '-1,0': 'top', '1,0': 'bottom', '0,-1': 'left', '0,1': 'right' })[`${b.x - a.x},${b.y - a.y}`];
+      i = restano.findIndex(b => messi.some(m => lato(m, b))); if (i < 0) break; // staccato dagli altri: non si può disegnare
+      padre = messi.findIndex(m => lato(m, restano[i])); uscita = lato(messi[padre], restano[i]);
+    }
+    messi.push({ ...restano.splice(i, 1)[0], padre, uscita });
+  }
+  return messi.map(b => {
+    const nome = senza(b.board.slug).replace(/-board$/, ''), t = trova(tabelloni, nome), gl = senza(b.glyph?.slug), g = gl ? trova(glifi, gl) : undefined;
+    const nodi = (p.nodes || []).map(n => String(n?.slug)).filter(n => n.startsWith(b.board.slug + '-x')).map(n => n.slice(b.board.slug.length).match(/^-x(\d+)-y(\d+)$/)).filter(Boolean).map(m => `${m[2] - 1},${m[1] - 1}`);
+    return { nome: t?.[1].nome || titolo(nome), icona: t?.[1].icona || '', id: t ? +t[0] : nome === 'starter' && numeri.length ? Math.min(...numeri) - 1 : undefined, // l'elenco di D4Guides salta lo Starter: è il numero prima del primo della classe
+      padre: b.padre, uscita: b.uscita, rotazione: +b.rotation || 0, nodi, glifo: g?.[1].nome || titolo(gl), iconaGlifo: g?.[1].icona || '', livello: +b.glyphLevel || 0 };
+  });
+}
+function abilitaDi(v, abilita) {
+  const conta = {}; for (const x of v.skillTree?.skills || []) if (x?.skill?.slug && x.actionType !== 'DEACTIVATE') conta[x.skill.slug] = (conta[x.skill.slug] || 0) + 1;
+  const tasti = {}, nomi = {}; for (const x of v.assignedSkills?.skills || []) if (x?.skill?.slug) { tasti[x.skill.slug] = x.position; nomi[x.skill.slug] = x.skill.name; conta[x.skill.slug] ??= 1; }
+  const note = Object.values(abilita), basi = new Set([...Object.keys(nomi), ...Object.keys(conta).filter(s => !Object.keys(conta).some(k => s.startsWith(k + '-'))), ...note.filter(a => !a.di).map(a => slug(a.nome))]);
+  return Object.entries(conta).map(([s, gradi]) => {
+    const a = note.find(a => (a.di ? `${a.di}-${slug(a.nome)}` : slug(a.nome)) === s), di = a ? a.di : basi.has(s) ? '' : [...basi].filter(b => s.startsWith(b + '-')).sort((x, y) => y.length - x.length)[0] || '';
+    return { nome: a?.nome || nomi[s] || titolo(di ? s.slice(di.length + 1) : s), icona: a?.icona || '', di, gradi, tasto: tasti[s] || 0 };
+  }).sort((a, b) => (a.tasto || 99) - (b.tasto || 99));
+}
+const mercenario = s => titolo(String(s || '').split('-the-')[0]);
+function mercenariDi(m) {
+  if (!m?.primaryMercenary?.slug && !m?.reinforcementMercenary?.slug) return null;
+  const icona = (chi, cosa) => `/assets/img/mercenaries/${chi.split('-the-')[0]}/${cosa}.webp`, p = m.primaryMercenary?.slug, r = m.reinforcementMercenary?.slug;
+  return { primo: p ? { nome: mercenario(p), abilita: (m.skillTree || []).map(x => x?.skill?.slug).filter(Boolean).map(s => ({ nome: titolo(s).replace(/^Raheirs /, 'Raheir\'s '), icona: icona(p, s) })) } : null,
+    rinforzo: r ? { nome: mercenario(r), abilita: titolo(m.skill?.slug), icona: m.skill?.slug ? icona(r, m.skill.slug) : '', testo: '', quando: m.opportunity?.skill?.name || titolo(m.opportunity?.skill?.slug || ''), iconaQuando: '' } : null };
+}
+
+// Stessa forma di daD4Guides. null = non è la pagina di una build.
+export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, tabelloni = {} } = {}) {
+  const d = documento(testo); if (!d) return null;
+  const nomeClasse = d.tags?.data?.find(t => t.groupSlug === 'class')?.name || '', classe = slug(nomeClasse), contenuto = Array.isArray(d.content) ? d.content : [];
+  const scelte = contenuto.flatMap(c => c.data?.childrenVariants || []), inizio = d.data.childrenIds?.length ? d.data.childrenIds : ['root'], noti = Object.values(talismani);
+  const varianti = d.data.buildVariants.values.map((v, n) => {
+    const voci = (v.genericBuilder?.slots || []).filter(s => s?.gameEntity?.title), pezzi = [], scelta = scelte.find(x => String(x.id) === String(v.id));
+    // Barbari e ladri hanno più armi: l'app tiene le prime due, come fa con D4Guides.
+    const armi = voci.filter(s => !POSTO[s.gameSlotSlug] && /weapon/.test(s.gameSlotSlug)), liberi = ['Arma', 'Mano secondaria'].filter(a => !voci.some(s => POSTO[s.gameSlotSlug] === a));
+    for (const s of voci) {
+      const slot = POSTO[s.gameSlotSlug] || liberi[armi.indexOf(s)], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
+      const unico = x.type === 'uniqueItems', righe = vivi('gearStats').filter(g => g.id);
+      pezzi.push({ slot, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
+        tempra: vivi('temperingStats').map(t => tempra(t.id)).join(' + '), horadric: vivi('horadricStats').map(h => bonusSet(h.id)).join(' + '),
+        trasfigura: [...vivi('kulleanTransfiguredStats').map(t => titolo(t.id.replace(new RegExp(`-${classe}$`), ''))), ...vivi('transfiguredStats').map(t => statistica(t.id.replace(/^[a-z]+-(?=.)/, '')))].join(' + '), gemme: vivi('socketStats').map(g => titolo(g.slug)) });
+    }
+    pezzi.sort((a, b) => SLOT.indexOf(a.slot) - SLOT.indexOf(b.slot));
+    const talismano = tipo => voci.filter(s => s.gameEntity.type === tipo).sort((a, b) => a.gameSlotSlug.localeCompare(b.gameSlotSlug)).map(s => ({ nome: s.gameEntity.title, set: '', icona: '', ...noti.find(t => slug(t.nome) === slug(s.gameEntity.title)), statistiche: (s.gameEntity.modifiers?.charmStats || []).filter(Boolean).map(g => statistica(g.id)) }));
+    const tab = tavole(v.paragon, classe, { tabelloni, glifi }), charm = talismano('charms'), anime = (v.assignedSkills?.soulShards || []).filter(x => x?.shard?.slug).map(x => `- ${[x.shard.slug, ...(x.fragments || []).map(f => f?.slug).filter(Boolean)].map(titolo).join(' + ')}`);
+    const visti = new Set(), proprie = guida(contenuto, scelta?.childrenIds, visti), comuni = guida(contenuto, inizio, visti), intro = testi(scelta?.description).join('\n').trim();
+    return { nome: scelta?.title || `${n + 1}`, pezzi, paragon: tab.map(t => `${t.nome}: glifo ${t.glifo || '-'} ${t.livello || ''}`), abilita: abilitaDi(v, abilita), tabelloni: tab, charm, sigillo: talismano('seals')[0] || null,
+      talismani: charm.map(c => c.statistiche.join(' + ')), mercenari: mercenariDi(v.mercenary), pregi: [], difetti: [],
+      note: [...(intro ? [`## ${scelta.title}\n${intro}`] : []), ...(anime.length ? [`## Soul Shard\n${anime.join('\n')}`] : []), ...proprie, ...comuni].join('\n\n').slice(0, 30000) };
+  }).filter(v => v.pezzi.length);
+  const via = d.slugifiedName && testo.match(/https:\/\/mobalytics\.gg\/diablo-4\/(?:builds|profile)\/[\w/-]+(?="[^>]*\/?>)/);
+  return varianti.length ? { url: testo.match(/rel="canonical"[^>]*href="(https:\/\/mobalytics\.gg\/diablo-4\/[\w/-]+)"/)?.[1] || via?.[0] || '', titolo: d.data.name || 'Mobalytics', classe: nomeClasse, varianti } : null;
+}

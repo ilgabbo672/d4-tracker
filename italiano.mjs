@@ -55,7 +55,8 @@ export const nodoItaliano = t => nomiItaliani(t).split('\n').map(r => {
   const m = /^Another (.+) if requirements met:$/.exec(r), x = NODI.reduce((s, [en, it]) => s.replace(new RegExp(`\\b${en}`), it), m ? m[1] : r);
   return m ? `Altri ${x} con il requisito:` : x;
 }).join('\n');
-export const nomiItaliani = t => NOMI.reduce((s, [en, it]) => s.replace(new RegExp(`\\b${en}\\b`, 'g'), it), t.replace(/\b(?:Skill )?Ranks to ([\w' ]+?) Skills\b/g, 'Gradi abilità $1').replace(/\b(?:Skill )?Ranks to /g, 'Gradi a ').replace(/x% ([\w ]+?) Multiplier/g, 'x% $1'));
+const scuola = n => Object.entries(CATEGORIE).find(([, en]) => en === n)?.[0] || n;
+export const nomiItaliani = t => NOMI.reduce((s, [en, it]) => s.replace(new RegExp(`\\b${en}\\b`, 'g'), it), t.replace(/\b(?:Skill )?Ranks to ([\w' ]+?) Skills\b/g, (_, n) => 'Gradi abilità ' + scuola(n)).replace(/(\+ ?\d+) to ([\w' ]+?) Skills\b/g, (_, g, n) => `${g} alle abilità ${scuola(n)}`).replace(/\b(?:Skill )?Ranks to /g, 'Gradi a ').replace(/x% ([\w ]+?) Multiplier/g, 'x% $1'));
 
 const CATEGORIE = { occulto: 'Occult', demonologia: 'Demonology', abisso: 'Abyss', infusione: 'Imbuement' };
 function affisso(nome) {

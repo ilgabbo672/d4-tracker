@@ -5,31 +5,32 @@
 <title>D4 Tracker</title>
 <link rel="icon" href="/icona.ico">
 <style>
-:root{--bg:#0b0f17;--lato:#0e131d;--pan:#141b28;--pan2:#1b2434;--riga:#263145;--testo:#eaf0fa;--tenue:#94a3bd;--blu:#148eff;--blu2:#0a6fd6;--chiaro:#5cb8ff;--verde:#3fd99b;--oro:#ffc247;--rosso:#ff6b78;color-scheme:dark}
+:root{--bg:#0f0b0a;--lato:#130d0c;--pan:#1c1412;--pan2:#271b18;--riga:#3d2a25;--testo:#f4eadc;--tenue:#b8a494;--blu:#d3202c;--blu2:#a5141f;--chiaro:#e9c48f;--verde:#3fd99b;--oro:#ffb02e;--rosso:#ff8177;--titoli:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;--scena:url(/scena.svg);color-scheme:dark;scrollbar-color:#6b3a33 transparent}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--testo);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
-h1,h2,p{margin:0}h1{font-size:24px;font-weight:700}h2{font-size:16px;font-weight:600}
+h1,h2,p{margin:0}h1{font:700 40px/1.1 var(--titoli)}h2{font:700 19px/1.25 var(--titoli)}h3{font-family:var(--titoli)}
 svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* barra laterale */
 #lato{background:var(--lato);border-right:1px solid var(--riga);padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.marchio{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:0 10px 20px}.marchio img{width:32px;height:32px}
+.marchio{display:flex;align-items:center;gap:12px;font:700 21px/1 var(--titoli);padding:0 6px 22px}.marchio img{width:44px;height:44px}
 #lato a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:var(--tenue);text-decoration:none;font-weight:600}
-#lato a:hover{background:var(--pan);color:var(--testo)}#lato a[aria-current]{background:var(--blu2);color:#fff}
+#lato a:hover{background:var(--pan);color:var(--testo)}#lato a[aria-current]{background:linear-gradient(90deg,#b81724,#6d0f18);color:#fff;box-shadow:inset 0 1px 0 #ffffff30,0 4px 14px #a5141f55}
 #luce{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;background:var(--pan);font-size:13px;color:var(--tenue)}
 #luce i{width:9px;height:9px;border-radius:50%;background:var(--tenue);flex:none}#luce.ok i{background:var(--verde)}#luce.attesa i{background:var(--oro)}
 /* contenuto */
 #corpo{min-width:0}
-#cima{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--riga);background:linear-gradient(90deg,#10284a,var(--bg) 75%)}
+#cima{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;min-height:128px;padding:20px 28px;border-bottom:1px solid #6b1a1e;background:#0f0b0a var(--scena) right bottom/auto 100% no-repeat}
+#corpo:has([data-p=home]:not([hidden])) #cima{min-height:210px}#cima h1{text-shadow:0 2px 12px #000}#cima select,#cima button{background:#1c1412e6}
 main{padding:24px 28px 40px;max-width:1500px}
 .pagina{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.largo{grid-column:1/-1}
-section{background:var(--pan);border:1px solid var(--riga);border-radius:12px;padding:20px;min-width:0}
-section>h2,.capo{display:flex;align-items:center;gap:10px;margin-bottom:14px}section>h2 svg,.capo h2 svg{color:var(--chiaro)}.capo{justify-content:space-between}.capo h2{display:flex;align-items:center;gap:10px}
-button,select,input,textarea{font:inherit;color:inherit;background:var(--pan2);border:1px solid #34425c;border-radius:8px;padding:8px 14px}
-button{cursor:pointer;font-weight:600}button:hover{border-color:var(--blu);background:#22304a}button:disabled{opacity:.5;cursor:default}
+section{background:linear-gradient(#231815,#1a1210 140px);border:1px solid var(--riga);border-radius:12px;padding:20px;min-width:0;box-shadow:inset 0 1px 0 #ffe3c214,0 10px 26px #0007}
+section>h2,.capo{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid;border-image:linear-gradient(90deg,#8d5a3c,transparent 85%) 1}section>h2 svg,.capo h2 svg{color:var(--chiaro)}.capo{justify-content:space-between}.capo h2{display:flex;align-items:center;gap:10px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--pan2);border:1px solid #57392f;border-radius:8px;padding:8px 14px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--blu);background:#3a2320}button:disabled{opacity:.5;cursor:default}
 select{max-width:320px}textarea{width:100%;resize:vertical}input[type=checkbox]{width:18px;height:18px;accent-color:var(--blu);flex:none}
-::placeholder{color:#8190ab;opacity:1}:focus-visible{outline:2px solid var(--chiaro);outline-offset:2px}
-.forte{background:var(--blu2);border-color:var(--blu2);color:#fff}.forte:hover{background:#0c7be8}
+::placeholder{color:#a08d7e;opacity:1}:focus-visible{outline:2px solid var(--chiaro);outline-offset:2px}
+.forte{background:linear-gradient(#c81c29,#8e111b);border-color:#d8434c;color:#fff}.forte:hover{background:linear-gradient(#dc2a37,#a5141f);border-color:#f0777c}
 .mini{padding:3px 10px;font-size:13px;color:var(--tenue);font-weight:500}
 .lingua{display:flex}.lingua button:first-child{border-radius:8px 0 0 8px}.lingua button:last-child{border-radius:0 8px 8px 0;border-left:0}.lingua [aria-pressed=true]{background:var(--blu2);border-color:var(--blu2);color:#fff}
 .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cresce{flex:1;min-width:200px}.tenue{color:var(--tenue)}.piccolo{font-size:13px}
@@ -38,16 +39,17 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 10px
 summary{cursor:pointer}
 /* numeri */
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat>div{background:var(--pan2);border-radius:10px;padding:14px 16px}
-.stat b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
-.barra{height:6px;border-radius:3px;background:#0b0f17;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;border-radius:3px;background:var(--blu)}
+.stat>div{border:1px solid var(--riga)}.stat b{display:block;font:700 30px/1.2 var(--titoli);color:#fff3df;font-variant-numeric:tabular-nums}
+.barra{height:6px;border-radius:3px;background:#0f0b0a;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#a5141f,#ff7a2e)}
 /* carte oggetto */
 .carte{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;align-items:start}
-.carta{display:flex;gap:14px;background:var(--pan2);border:1px solid var(--riga);border-radius:10px;padding:14px;min-width:0}.carta>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
-.figura{width:52px;height:52px;border-radius:8px;background:#0d1a2e;border:1px solid #2b4267;display:grid;place-items:center;flex:none;color:var(--chiaro)}.figura svg{width:28px;height:28px}.figura img{width:50px;height:50px;object-fit:contain;border-radius:7px}
+.carta{display:flex;gap:14px;background:linear-gradient(160deg,#2d1f1b,#211714);border:1px solid var(--riga);border-radius:10px;padding:14px;min-width:0}.carta>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.figura{width:52px;height:52px;border-radius:8px;background:#140c0b;border:1px solid #5a3a2e;display:grid;place-items:center;flex:none;color:var(--chiaro)}.figura svg{width:28px;height:28px}.figura img{width:50px;height:50px;object-fit:contain;border-radius:7px}
 .voto{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:20px;padding:1px 9px;white-space:nowrap}
 .passi{list-style:none;margin:0;padding:0;counter-reset:n}.passi li{counter-increment:n;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--riga)}.passi li:first-child{border:0;padding-top:0}
-.passi li::before{content:counter(n);width:28px;height:28px;border-radius:8px;background:#12335c;color:var(--chiaro);display:grid;place-items:center;font-weight:700;font-size:14px}
-.tag{font-size:12px;background:#12335c;border-radius:20px;padding:1px 9px;color:var(--chiaro)}
+.passi li::before{content:counter(n);width:28px;height:28px;border-radius:8px;background:#4a1519;color:var(--chiaro);display:grid;place-items:center;font-weight:700;font-size:14px}
+.moba{border:1px solid #6b3a2c;border-radius:10px;padding:16px 18px;background:linear-gradient(120deg,#3a1216,#1c1210 70%)}.moba>b{font:700 18px var(--titoli)}.moba ol{margin:10px 0 0;padding-left:22px;display:grid;gap:12px}.moba li::marker{color:var(--chiaro);font-weight:700}.moba .fila{margin-top:8px;gap:8px}.moba a{display:inline-block;text-decoration:none;border:1px solid var(--bordo,#57392f);border-radius:8px;color:var(--testo,#f4eadc);background:#1c1412}.moba a:hover{border-color:var(--chiaro)}kbd{font:600 12px 'Segoe UI',sans-serif;border:1px solid #6b4a3c;border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:#0f0b0a}
+.tag{font-size:12px;background:#4a1519;border-radius:20px;padding:1px 9px;color:var(--chiaro)}
 .boss{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--riga)}.boss:first-child{border:0;padding-top:0}
 /* personaggio, come nel gioco */
 .bambola{display:grid;grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr);gap:12px 20px;align-items:start}
@@ -56,41 +58,43 @@ summary{cursor:pointer}
 .posto.bene .figura{border-color:var(--verde)}.posto.cosi .figura{border-color:var(--oro)}.posto.male .figura{border-color:var(--rosso)}
 .mitico{color:#ff8ad8}
 .abilita{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.abilita .carta{padding:12px}.abilita ul{list-style:none;margin:8px 0 0;padding:0}.abilita li{display:flex;gap:8px;align-items:center;margin-top:4px}.abilita li img{width:22px;height:22px;border-radius:5px}
-.griglia{width:132px;height:132px;flex:none;border-radius:8px;background:#0d1a2e;border:1px solid #2b4267}.griglia rect{fill:var(--chiaro)}
+.griglia{width:132px;height:132px;flex:none;border-radius:8px;background:#140c0b;border:1px solid #5a3a2e}.griglia rect{fill:var(--chiaro)}
 .emblema{width:28px;height:28px;flex:none;background:var(--oro);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .figura.tonda,.figura.tonda img{border-radius:50%}
 input.numero{width:74px;padding:5px 8px;text-align:right}
 .unico{color:#d3a6ee}.aspetto{color:#ff9a3d}
-.centro{grid-column:2;grid-row:1/7;align-self:stretch;min-height:520px;border-radius:12px;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 35%,#173a66,#0b0f17 75%)}
+.centro{grid-column:2;grid-row:1/7;align-self:stretch;min-height:520px;border-radius:12px;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 35%,#5a1218,#0f0b0a 75%)}
 .centro .ritratto{position:absolute;top:0;left:0;width:100%;aspect-ratio:395/775;overflow:hidden}.ritratto img{position:absolute;width:233.4%;left:-101.3%;top:-13.5%}
-.centro svg{position:absolute;inset:0;margin:auto;width:120px;height:120px;color:#2b4267}
-#tip{position:fixed;z-index:9;max-width:340px;background:#0e131df5;border:1px solid var(--blu);border-radius:10px;padding:12px 14px;font-size:13px;pointer-events:none;white-space:pre-line;box-shadow:0 8px 30px #000a}
+.centro svg{position:absolute;inset:0;margin:auto;width:120px;height:120px;color:#5a3a2e}
+#tip{position:fixed;z-index:9;max-width:340px;background:#130d0cf5;border:1px solid var(--blu);border-radius:10px;padding:12px 14px;font-size:13px;pointer-events:none;white-space:pre-line;box-shadow:0 8px 30px #000a}
 [data-tip]{cursor:help}
 /* Paragon */
-#tip hr{border:0;border-top:1px solid #5a4a30;margin:8px 0}#tip .nomeO{font:700 18px Georgia,serif;text-transform:uppercase}.t_legendary{color:#ff9a3d;font-size:15px}.t_rare{color:#f2d25c;font-size:15px}.t_magic{color:#7fb2ff;font-size:15px}.t_normal,.t_gate{font-size:15px}.t_glyph_socket{color:#ff7a68;font-size:15px}
+.tipCapo{display:flex;gap:12px;align-items:center;white-space:normal}.tipCapo .figura{width:72px;height:84px}.tipCapo .figura img{width:68px;height:78px}
+#tip hr{border:0;border-top:1px solid #5a4a30;margin:8px 0}#tip .nomeO{font:700 18px var(--titoli);text-transform:uppercase}.t_legendary{color:#ff9a3d;font-size:15px}.t_rare{color:#f2d25c;font-size:15px}.t_magic{color:#7fb2ff;font-size:15px}.t_normal,.t_gate{font-size:15px}.t_glyph_socket{color:#ff7a68;font-size:15px}
 .effetto{color:#d9a071;margin:3px 0}
 .par{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;height:720px}.par:fullscreen{height:100vh;padding:14px;background:var(--bg)}.par aside{overflow-y:auto;display:grid;gap:14px;align-content:start;padding-right:6px}
 .schede{display:grid;gap:6px}.schede button{display:flex;gap:10px;align-items:center;text-align:left;padding:6px 10px;font-weight:500}.schede .figura{width:34px;height:34px}.schede .figura img{width:30px;height:30px}
-.tela canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}.tela canvas:active{cursor:grabbing}#bPieno{position:absolute;right:12px;top:12px;background:#0e131de6;color:var(--testo)}
-.barraA{display:flex;gap:14px;justify-content:center;padding:14px;margin-bottom:18px;border-radius:12px;background:radial-gradient(#22283a,#0c111b)}.barraA>div{text-align:center}.barraA small{color:var(--tenue)}
-.tasto_{position:relative;width:68px;height:68px;padding:0;border:2px solid #8a6d3b;border-radius:8px;background:#0b0f17;flex:none}.tasto_ img{width:100%;height:100%;border-radius:6px;display:block}.tasto_ i{position:absolute;right:-6px;bottom:-6px;background:#0b0f17;border:1px solid #8a6d3b;border-radius:6px;padding:0 5px;font:700 12px/18px "Segoe UI"}
+.tela canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}.tela canvas:active{cursor:grabbing}#bPieno{position:absolute;right:12px;top:12px;background:#130d0ce6;color:var(--testo)}
+.barraA{display:flex;gap:14px;justify-content:center;padding:14px;margin-bottom:18px;border-radius:12px;background:radial-gradient(#33211c,#140d0b)}.barraA>div{text-align:center}.barraA small{color:var(--tenue)}
+.tasto_{position:relative;width:68px;height:68px;padding:0;border:2px solid #8a6d3b;border-radius:8px;background:#0f0b0a;flex:none}.tasto_ img{width:100%;height:100%;border-radius:6px;display:block}.tasto_ i{position:absolute;right:-6px;bottom:-6px;background:#0f0b0a;border:1px solid #8a6d3b;border-radius:6px;padding:0 5px;font:700 12px/18px "Segoe UI"}
 .rami{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px}.ramo{display:flex;gap:18px;background:var(--pan2);border:1px solid var(--riga);border-radius:12px;padding:16px;min-width:0}.catena{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
-.nodo{background:none;border:0;padding:0;width:78px;font-weight:500;color:var(--tenue);line-height:1.2}.nodo:hover{background:none;color:#fff}.nodo span{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 6px;border-radius:50%;border:2px solid #e8b45a;background:#0b0f17;overflow:hidden}.nodo img{width:100%;height:100%}.nodo small{font-size:12px}
-.fosse{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:4px 0 8px}.fossa{flex:1 0 46px;max-width:72px;display:grid;justify-items:center;gap:4px;background:none;border:0;padding:2px;color:var(--testo);font-size:13px}.fossa i{width:22px;border:2px solid var(--tenue);border-bottom:0;border-radius:4px 4px 0 0;box-sizing:border-box}.fossa i.piena{background:var(--blu);border-color:var(--blu)}.fossa small{color:var(--tenue);white-space:nowrap}
-.tela{position:relative;min-width:0;border-radius:12px;border:1px solid #4b3d2a;background:radial-gradient(circle,#241d1a,#0a0b10 75%);overflow:hidden}
+.nodo{background:none;border:0;padding:0;width:78px;font-weight:500;color:var(--tenue);line-height:1.2}.nodo:hover{background:none;color:#fff}.nodo span{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 6px;border-radius:50%;border:2px solid #e8b45a;background:#0f0b0a;overflow:hidden}.nodo img{width:100%;height:100%}.nodo small{font-size:12px}
+.fosse{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:4px 0 8px}.fossa{flex:1 0 46px;max-width:72px;display:grid;justify-items:center;gap:4px;background:none;border:0;padding:2px;color:var(--testo);font-size:13px}.fossa i{width:22px;border:2px solid var(--tenue);border-bottom:0;border-radius:4px 4px 0 0;box-sizing:border-box}.fossa i.piena{background:var(--chiaro);border-color:var(--chiaro)}.fossa small{color:var(--tenue);white-space:nowrap}
+.tela{position:relative;min-width:0;border-radius:12px;border:1px solid #4b3d2a;background:radial-gradient(circle,#2a1c17,#0c0807 75%);overflow:hidden}
 /* mappa */
-#mondo{position:relative;height:560px;overflow:hidden;border-radius:12px;background:#080b12;cursor:grab;touch-action:none}#mondo img{position:absolute;pointer-events:none;user-select:none}
-.puntino{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;padding:0;border-radius:50%;background:var(--rosso);border:2px solid #fff}.puntino.tp{background:var(--chiaro)}.puntino.scelto{width:34px;height:34px;background:#ffc24733;border:4px solid var(--oro)}
+#mondo{position:relative;height:560px;overflow:hidden;border-radius:12px;background:#0b0807;cursor:grab;touch-action:none}#mondo img{position:absolute;pointer-events:none;user-select:none}
+.puntino{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;padding:0;border-radius:50%;background:var(--rosso);border:2px solid #fff}.puntino.tp{background:var(--chiaro)}.puntino.scelto{width:34px;height:34px;background:#ffb02e33;border:4px solid var(--oro)}
 .nomeP{position:absolute;transform:translate(-50%,10px);font-size:12px;font-weight:700;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none;white-space:nowrap}
 .guida ol,.guida ul{margin:0;padding-left:20px;display:grid;gap:6px}.guida details{border-top:1px solid var(--riga);padding:12px 0}.guida details>summary{font-weight:600}.guida details>div{margin-top:10px;display:grid;gap:10px}
 @media(max-width:1050px){.par{grid-template-columns:minmax(0,1fr);height:auto}.tela{height:520px}.rami{grid-template-columns:minmax(0,1fr)}}
 /* chat */
 #chat{height:min(52vh,560px);overflow-y:auto;margin-bottom:12px;padding-right:6px}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;padding:10px 14px;border-radius:4px 14px 14px 14px;background:var(--pan2);max-width:88%;width:fit-content}.msg.tu{margin-left:auto;background:var(--blu2);color:#fff;border-radius:14px 4px 14px 14px}
+.msg{position:relative;padding-right:40px}.msg .via{position:absolute;top:6px;right:6px;padding:1px 7px;background:none;border-color:transparent;color:inherit;opacity:.55}.msg .via:hover,.msg .via:focus-visible{opacity:1;border-color:currentColor}
 .foto{height:90px;border-radius:8px;display:block;margin-bottom:4px}
-.striscia{padding:12px 28px}.striscia:empty{display:none}#avviso{background:#3a1620;color:#ffd5d9}#lavoro{background:#0d2a4d;color:var(--chiaro)}
+.striscia{padding:12px 28px}.striscia:empty{display:none}#avviso{background:#541119;color:#ffd5d9}#lavoro{background:#3a1216;color:var(--chiaro)}
 @media(max-width:1050px){.bambola{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bambola .posto{grid-area:auto!important}.centro{display:none}.pagina{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){body{grid-template-columns:60px minmax(0,1fr)}#lato{padding:16px 8px}#lato a{justify-content:center;padding:10px}#lato a span,.marchio span,#luce span{display:none}.marchio{padding:0 6px 16px}#luce{justify-content:center}main,#cima{padding-left:16px;padding-right:16px}}
+@media(max-width:760px){h1{font-size:30px}.marchio img{width:40px;height:40px}body{grid-template-columns:60px minmax(0,1fr)}#lato{padding:16px 8px}#lato a{justify-content:center;padding:10px}#lato a span,.marchio span,#luce span{display:none}.marchio{padding:0 2px 16px}#luce{justify-content:center}main,#cima{padding-left:16px;padding-right:16px}}
 </style>
 <nav id="lato" aria-label="Menu">
   <div class="marchio"><img src="/icona.ico" alt=""><span>D4 Tracker</span></div>
@@ -119,6 +123,7 @@ input.numero{width:74px;padding:5px 8px;text-align:right}
     </div>
     <div class="pagina" data-p="build">
       <section class="largo"><h2 data-i="piu"><span id="hLink"></span></h2>
+        <div id="moba"></div>
         <form id="fBuild" class="fila"><input id="cercaBuild" class="cresce" maxlength="100" autocomplete="off"><button class="forte" id="bCerca"></button></form>
         <div id="trovate" aria-live="polite"></div><div id="versioni"></div>
         <form id="fLink" class="fila" style="margin-top:14px"><input id="url" type="url" class="cresce" required><button id="bLink"></button></form>
@@ -256,17 +261,20 @@ function cella(c) {
 const POSTI = { Elmo: [1, 1], Torso: [1, 2], Guanti: [1, 3], Pantaloni: [1, 4], Stivali: [1, 5], Arma: [1, 6], Amuleto: [3, 2], 'Anello 1': [3, 3], 'Anello 2': [3, 4], 'Mano secondaria': [3, 6] };
 // Cosa deve avere il pezzo: si vede passando il mouse sopra.
 const effetto = c => g.oggetti?.[c.nome] || '';
-const vuole = c => `<b class="nomeO ${c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto'}">${e(c.nome)}</b>\n<span class="${c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto'}">${c.mitico ? T('Unico Mitico', 'Mythic Unique') : c.unico ? T('Unico', 'Unique') : T('Leggendario', 'Legendary')} · ${e(n_(c.slot))}</span><hr><span class="tenue">${T('Deve avere', 'It has to have')}:</span>\n` +
-  (c.statistiche || []).map((x, i) => { const ho = c.trovato && !c.mancanti.includes(x), ga = c.prioritarie?.includes(x), mio = c.superiori?.[i];
-    return `${!c.trovato ? '•' : ho ? '<span class="ok">✓</span>' : '<span class="manca">✗</span>'} ${e(x)}${ga ? ` <span class="mettere">${T('Superiore', 'Greater Affix')}${ho && mio != null ? mio ? ' ✓' : T(', il tuo no', ', yours isn\'t') : ''}</span>` : ''}`; }).join('\n') +
-  (effetto(c) ? `<hr><span class="aspetto">${e(effetto(c))}</span><hr>` : '<hr>') + [[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Aspetto in più', 'Extra aspect'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map((x, i) => `${i ? '\n' : ''}<span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('');
+const vuole = c => { const tipo = c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto', bonus = g.bonus?.[c.nome] || [];
+  return [`<div class="tipCapo">${figura(c.nome, c.slot)}<div><b class="nomeO ${tipo}">${e(c.nome)}</b><br><span class="${tipo}">${c.mitico ? T('Unico Mitico', 'Mythic Unique') : c.unico ? T('Unico', 'Unique') : T('Leggendario', 'Legendary')} · ${e(n_(c.slot))}</span></div></div>`,
+    c.statistiche?.length && `<span class="tenue">${T('Deve avere', 'It has to have')}:</span>\n` + c.statistiche.map((x, i) => { const ho = c.trovato && !c.mancanti.includes(x), ga = c.prioritarie?.includes(x), mio = c.superiori?.[i];
+      return `${!c.trovato ? '•' : ho ? '<span class="ok">✓</span>' : '<span class="manca">✗</span>'} ${e(x)}${ga ? ` <span class="mettere">${T('Superiore', 'Greater Affix')}${ho && mio != null ? mio ? ' ✓' : T(', il tuo no', ', yours isn\'t') : ''}</span>` : ''}`; }).join('\n'),
+    bonus.length && `<span class="tenue">${T('Bonus fissi', 'Built-in bonuses')}:</span>\n${bonus.map(x => '• ' + e(x)).join('\n')}`,
+    effetto(c) && `<span class="tenue">${c.unico ? T('Effetto unico', 'Unique effect') : T('Effetto dell\'aspetto', 'Aspect effect')}:</span>\n<span class="aspetto">${e(effetto(c))}</span>`,
+    [[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Trasfigurazione', 'Transfiguration'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map(x => `<span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('\n')].filter(Boolean).join('<hr>'); };
 function bambola() {
   const foto = s.schermate.personaggio;
   return `<div class="bambola"><div class="centro">${foto ? `<div class="ritratto"><img src="/foto/${e(foto)}" alt="${T('Il tuo personaggio', 'Your character')}"></div>` : ic('scudo')}</div>${s.confronto.map(c => {
     const [col, riga] = POSTI[c.slot] || [1, 7], bene = ['ok', 'aspetto', 'scambiato'].includes(c.stato) || (c.stato === 'visto' && c.dove === 'addosso');
     return `<div class="posto ${col === 3 ? 'dx' : ''} ${!bene ? (c.stato === 'manca' ? 'male' : 'cosi') : c.mancanti.length || c.nonMitico || c.stato === 'aspetto' ? 'cosi' : 'bene'}" style="grid-area:${riga}/${col}" tabindex="0" data-tip="${e(vuole(c))}">${figura(c.nome, c.slot)}<div><span class="tenue piccolo">${e(n_(c.slot))}</span><div><b class="${c.mitico ? 'mitico' : c.unico ? 'unico' : 'aspetto'}">${e(c.nome)}</b>${c.mitico ? ` <span class="mitico piccolo">${T('Mitico', 'Mythic')}</span>` : ''}</div>${effetto(c) ? `<div class="piccolo effetto">${e(effetto(c))}</div>` : ''}${cella(c)}
       <div class="tenue piccolo">${c.attuale ? `${T('Ora', 'Now')}: ${e(c.attuale.mostra || c.attuale.nome)}<br>` : ''}${c.mancanti.length ? `${T('Mancano', 'Missing')}: ${e(c.mancanti.join(', '))}` : ''}</div>
-      <details class="piccolo"><summary class="tenue" data-tip="${e(vuole(c))}">${T('Come dovrebbe essere', 'How it should be')}</summary>${(c.statistiche || []).map(x => `${c.trovato ? c.mancanti.includes(x) ? '<span class="manca">✗</span> ' : '<span class="ok">✓</span> ' : ''}${e(x)}${c.prioritarie?.includes(x) ? ' <span class="mettere" title="Greater Affix">★</span>' : ''}`).join('<br>')}${[[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Aspetto in più', 'Extra aspect'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map(x => `<br><span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('')}</details></div></div>`;
+      <details class="piccolo"><summary class="tenue" data-tip="${e(vuole(c))}">${T('Come dovrebbe essere', 'How it should be')}</summary>${(c.statistiche || []).map(x => `${c.trovato ? c.mancanti.includes(x) ? '<span class="manca">✗</span> ' : '<span class="ok">✓</span> ' : ''}${e(x)}${c.prioritarie?.includes(x) ? ' <span class="mettere" title="Greater Affix">★</span>' : ''}`).join('<br>')}${[[T('Tempra', 'Temper'), c.tempra], [T('Bonus set', 'Set bonus'), c.horadric], [T('Trasfigurazione', 'Transfiguration'), c.trasfigura], [T('Gemme e rune', 'Gems and runes'), (c.gemme || []).join(' + ')]].filter(x => x[1]).map(x => `<br><span class="tenue">${x[0]}:</span> ${e(x[1])}`).join('')}</details></div></div>`;
   }).join('')}</div><p class="tenue piccolo" style="margin-top:14px">${T('★ = la build lo vuole Superiore (Greater Affix). Bordo verde: a posto. Giallo: da migliorare o controllare. Rosso: non trovato.', '★ = the build wants it as a Greater Affix. Green border: good. Yellow: improve or check. Red: not found. Hover an item to see what it has to have.')}</p>`;
 }
 function talismano() {
@@ -279,7 +287,8 @@ document.addEventListener('load', ev => { const i = ev.target; if (i.closest?.('
 let g = { nodi: {} }, chiaveGuida = '';
 async function caricaGuida() {
   const k = [s.build, s.variante, s.nodiPronti, s.lingua].join(); if (k === chiaveGuida) return; chiaveGuida = k;
-  try { g = await (await fetch('/guida')).json(); disegnaBuild(); } catch { chiaveGuida = ''; }
+  try { g = await (await fetch('/guida')).json(); if (s.build) metti('confronto', bambola()); disegnaBuild(); } // effetti e bonus arrivano dopo i pezzi
+  catch { chiaveGuida = ''; }
 }
 // Disegnati su una tela sola, con le medaglie del gioco: così scorrono senza scatti anche mille caselle.
 const VERSI = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }, NODI = { normal: ['Nodo normale', 'Normal node'], magic: ['Nodo magico', 'Magic node'], rare: ['Nodo raro', 'Rare node'], legendary: ['Nodo leggendario', 'Legendary node'], glyph_socket: ['Incavo del glifo', 'Glyph socket'], gate: ['Porta', 'Gate'] };
@@ -309,7 +318,7 @@ function tela_() {
   const q = c.getContext('2d'), z = PB.s; q.setTransform(d, 0, 0, d, 0, 0); q.clearRect(0, 0, L, A); const px = x => (x - PB.x) * z, py = y => (y - PB.y) * z;
   for (const b of PB.tavole) {
     const X = px(b.X - .35), Y = py(b.Y - .35), W = 21.7 * z; if (X > L || Y > A || X + W < 0 || Y + W < 0) continue;
-    q.fillStyle = '#12151ee6'; q.strokeStyle = '#4b3d2a'; q.lineWidth = Math.max(1, z * .08); q.beginPath(); q.roundRect(X, Y, W, W, z * .5); q.fill(); q.stroke();
+    q.fillStyle = '#17100ee6'; q.strokeStyle = '#4b3d2a'; q.lineWidth = Math.max(1, z * .08); q.beginPath(); q.roundRect(X, Y, W, W, z * .5); q.fill(); q.stroke();
     const gl = b.lista.find(n => n.k === 'glyph_socket');
     if (gl && b.t.glifo) { const l = s.glifi[b.t.glifo] || b.t.livello, R = (l >= 50 ? 5 : l >= 25 ? 4 : 3) + .5, a = px(gl.x + .5), o = py(gl.y + .5); q.beginPath(); q.moveTo(a, o - R * z); q.lineTo(a + R * z, o); q.lineTo(a, o + R * z); q.lineTo(a - R * z, o); q.closePath(); q.fillStyle = '#c8321e26'; q.strokeStyle = '#e0533d'; q.lineWidth = Math.max(1, z * .07); q.fill(); q.stroke(); }
     q.strokeStyle = '#e8b45a'; q.lineWidth = Math.max(1, z * .14); q.beginPath(); // il percorso acceso
@@ -319,13 +328,13 @@ function tela_() {
       const x = px(n.x), y = py(n.y); if (x > L || y > A || x + z < 0 || y + z < 0) continue;
       const m = figura_(`medaglia ${n.k} ${n.on || ['gate', 'glyph_socket'].includes(n.k) ? 'on' : 'off'}`), i = n.k === 'glyph_socket' ? b.t.glifo && figura_('glifo ' + b.t.glifo) : figura_('nodo ' + n.i), k = ['rare', 'legendary', 'glyph_socket'].includes(n.k) ? 1.6 : 1.3;
       q.globalAlpha = n.on ? 1 : .42;
-      if (m) q.drawImage(m, x + z * (1 - k) / 2, y + z * (1 - k) / 2, z * k, z * k); else { q.fillStyle = n.on ? '#d8c08a' : '#39445a'; q.fillRect(x + z * .12, y + z * .12, z * .76, z * .76); }
+      if (m) q.drawImage(m, x + z * (1 - k) / 2, y + z * (1 - k) / 2, z * k, z * k); else { q.fillStyle = n.on ? '#d8c08a' : '#4a3a34'; q.fillRect(x + z * .12, y + z * .12, z * .76, z * .76); }
       if (i && z > 9) { const e_ = n.k === 'glyph_socket' ? 1 : .6; q.drawImage(i, x + z * (1 - e_) / 2, y + z * (1 - e_) / 2, z * e_, z * e_); }
       q.globalAlpha = 1; if (n.mio && n.on) { q.fillStyle = '#3FD99B'; q.beginPath(); q.arc(x + z * .85, y + z * .15, Math.max(1.5, z * .14), 0, 7); q.fill(); }
       if (n.poi >= 0) { q.strokeStyle = '#3FD99B'; q.lineWidth = Math.max(2, z * (n.poi ? .07 : .16)); q.beginPath(); q.arc(x + z / 2, y + z / 2, z * .62, 0, 7); q.stroke(); }
       if (n === PB.mira) { q.strokeStyle = '#fff'; q.lineWidth = 2; q.strokeRect(x + 1, y + 1, z - 2, z - 2); }
     }
-    q.fillStyle = '#f0dfbd'; q.font = `700 ${Math.max(11, Math.min(20, z * 1.1))}px Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'top'; q.fillText(b.t.nome, px(b.X + 10.5), Y + 5);
+    q.fillStyle = '#f0dfbd'; q.font = `700 ${Math.max(11, Math.min(20, z * 1.1))}px "Palatino Linotype", Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'top'; q.fillText(b.t.nome, px(b.X + 10.5), Y + 5);
   }
 }
 function lato() { // tabelloni, e tutto quello che danno insieme i nodi accesi
@@ -354,15 +363,15 @@ function markdown(t) {
 }
 const DOMANDE = [[/^requirements/i, 'Cosa mi serve prima?', 'What do I need first?'], [/how the damage/i, 'Come fa danno?', 'How does it do damage?'], [/^soul shard/i, 'Quale Soul Shard?', 'Which Soul Shard?'], [/alternatives/i, 'E se mi manca un pezzo?', 'What if I\'m missing a piece?'], [/what the pieces/i, 'A cosa serve ogni pezzo?', 'What does each piece do?'], [/tempering/i, 'Tempre, gemme e potenziamenti?', 'Tempers, gems and masterworking?'], [/set bonuses/i, 'Cosa fanno i bonus dei set?', 'What do the set bonuses do?'], [/horadric items/i, 'Come funzionano gli oggetti Horadric?', 'How do Horadric items work?'], [/variants/i, 'Che differenza c\'è tra le varianti?', 'How do the variants differ?'], [/switching|upgrade path/i, 'Come passo alla variante dopo?', 'How do I move up a variant?'], [/new in/i, 'Cosa cambia in questa stagione?', 'What\'s new this season?']];
 function disegnaGuida() {
-  const sez = (g.testo || '').split(/^#{2,3} /m).map(x => { const i = x.indexOf('\n'); return [x.slice(0, i).trim(), x.slice(i + 1)]; }), trova = re => sez.find(([t]) => re.test(t))?.[1];
-  const giro = trova(/rotation|how to play|gameplay/i), errori = trova(/mistakes|tips/i), m = g.mercenari, faq = DOMANDE.map(([re, it, en]) => [T(it, en), trova(re)]).filter(x => x[1]?.trim());
+  const sez = (g.testo || '').split(/^#{2,3} /m).map(x => { const i = x.indexOf('\n'); return [x.slice(0, i).trim(), x.slice(i + 1)]; }), trova = re => sez.find(([t]) => re.test(t))?.[1], moba = /^https:\/\/mobalytics\.gg\//.test(g.url);
+  const giro = trova(/rotation|how to play|gameplay/i), errori = trova(/mistakes|tips/i), m = g.mercenari, faq = (moba ? sez.map(([t, x]) => [e(t), x]) : DOMANDE.map(([re, it, en]) => [T(it, en), trova(re)])).filter(x => x[1]?.trim());
   $('sMerc').hidden = !m; $('sGioca').hidden = !giro && !g.pregi?.length; $('sFaq').hidden = !errori && !faq.length; $('sTal').hidden = !s.talismani.length;
   metti('tal', talismano());
   if (m) metti('merc', `<div class="carte">${m.primo ? `<div class="carta"><div class="figura">${ic('scudo')}</div><div><span class="tenue piccolo">${T('Viene con te', 'Comes with you')}</span><div><b>${e(m.primo.nome)}</b></div><div class="abilita" style="display:block"><ul>${m.primo.abilita.map(a => `<li class="piccolo">${s.icone['mercenario ' + a.nome] ? `<img src="/icone/${e(s.icone['mercenario ' + a.nome])}" alt="">` : ''}${e(a.nome)}</li>`).join('')}</ul></div></div></div>` : ''}
-    ${m.rinforzo ? `<div class="carta">${img('mercenario ' + m.rinforzo.abilita)}<div><span class="tenue piccolo">${T('Rinforzo', 'Reinforcement')}</span><div><b>${e(m.rinforzo.nome)}</b>: ${e(m.rinforzo.abilita)}</div><div class="tenue piccolo">${T('Arriva quando usi', 'Arrives when you use')} <b>${e(m.rinforzo.quando)}</b></div><div class="tenue piccolo" style="white-space:pre-line;margin-top:6px">${e(m.rinforzo.testo)}</div></div></div>` : ''}</div>`);
+    ${m.rinforzo ? `<div class="carta">${img('mercenario ' + m.rinforzo.abilita)}<div><span class="tenue piccolo">${T('Rinforzo', 'Reinforcement')}</span><div><b>${e(m.rinforzo.nome)}</b>: ${e(m.rinforzo.abilita)}</div>${m.rinforzo.quando ? `<div class="tenue piccolo">${T('Arriva quando usi', 'Arrives when you use')} <b>${e(m.rinforzo.quando)}</b></div>` : ''}<div class="tenue piccolo" style="white-space:pre-line;margin-top:6px">${e(m.rinforzo.testo)}</div></div></div>` : ''}</div>`);
   const lista = (t, c, x) => x?.length ? `<div><b class="${c}">${t}</b><ul>${x.map(y => `<li>${riga_(y)}</li>`).join('')}</ul></div>` : '';
   metti('gioca', `${giro ? `<div style="display:grid;gap:10px">${markdown(giro)}</div>` : ''}<div class="pagina" style="margin-top:16px">${lista(T('Punti forti', 'Strengths'), 'ok', g.pregi)}${lista(T('Punti deboli', 'Weak points'), 'mettere', g.difetti)}</div>`);
-  metti('faq', `${errori ? `<details open><summary>${T('Errori da evitare', 'Mistakes to avoid')}</summary><div>${markdown(errori)}</div></details>` : ''}${faq.map(([q, r]) => `<details><summary>${q}</summary><div>${markdown(r)}</div></details>`).join('')}<p class="tenue piccolo">${T('Testo dell\'autore della build, da', 'Text by the build\'s author, from')} <a href="${e(/^https:/.test(g.url) ? g.url : '#')}" target="_blank" rel="noreferrer" style="color:var(--chiaro)">D4Guides</a></p>`);
+  metti('faq', `${errori ? `<details open><summary>${T('Errori da evitare', 'Mistakes to avoid')}</summary><div>${markdown(errori)}</div></details>` : ''}${faq.map(([q, r]) => `<details><summary>${q}</summary><div>${markdown(r)}</div></details>`).join('')}<p class="tenue piccolo">${T('Testo dell\'autore della build, da', 'Text by the build\'s author, from')} <a href="${e(/^https:/.test(g.url) ? g.url : '#')}" target="_blank" rel="noreferrer" style="color:var(--chiaro)">${moba ? 'Mobalytics' : 'D4Guides'}</a></p>`);
   metti('traduci', s.lingua === 'it' && g.testo && !g.tradotta ? `<div class="fila" style="margin-bottom:12px"><button class="mini" data-c="traduci" ${s.traduco ? 'disabled' : ''}>${s.traduco ? 'Traduco…' : 'Traduci in italiano'}</button><span class="tenue piccolo">L'autore l'ha scritta in inglese. La traduzione usa una volta la tua AI.</span></div>` : '');
 }
 // Trascina, ingrandisci e leggi i tabelloni.
@@ -381,6 +390,7 @@ function disegnaGuida() {
 // Riquadro che segue il mouse: il contenuto è già ripulito quando si scrive data-tip.
 const tip = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tip', hidden: true }));
 function mostraTip(x, px, py) { tip.hidden = !x; if (tip.hidden) return; if (tip.da !== x.dataset.tip) tip.innerHTML = tip.da = x.dataset.tip; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, px + 16)) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, py + 16)) + 'px'; }
+addEventListener('scroll', () => { tip.hidden = true; }, { passive: true, capture: true });
 document.addEventListener('pointermove', ev => ev.target.id !== 'tela' && mostraTip(ev.target.closest?.('[data-tip]'), ev.clientX, ev.clientY));
 document.addEventListener('focusin', ev => { const x = ev.target.closest('[data-tip]'); if (x?.matches(':focus-visible')) { const q = x.getBoundingClientRect(); mostraTip(x, q.left, q.bottom - 10); } });
 document.addEventListener('focusout', () => mostraTip(null));
@@ -487,6 +497,12 @@ function disegna(nuovo) {
   $('aiutoTasto').className = s.tastoOccupato ? 'mettere piccolo' : 'tenue piccolo';
   if (document.activeElement !== $('note')) $('note').value = s.note;
   const b = s.builds.find(x => x.id === s.build);
+  const CLASSI = ['Barbarian', 'Druid', 'Necromancer', 'Paladin', 'Rogue', 'Sorcerer', 'Spiritborn', 'Warlock'], tasti = k => k.split('+').map(x => `<kbd>${x}</kbd>`).join('+');
+  metti('moba', `<div class="moba"><b>${T('Da Mobalytics', 'From Mobalytics')}</b><ol>
+    <li>${T('Apri la tua classe e scegli una build', 'Open your class and pick a build')}<div class="fila">${CLASSI.map(c => `<a class="mini ${c === b?.classe ? 'ok' : ''}" href="https://mobalytics.gg/diablo-4/${c.toLowerCase()}-builds" target="_blank" rel="noreferrer">${c} ↗</a>`).join('')}</div></li>
+    <li>${T('Nella pagina della build clicca <b>➜ Manda a D4 Tracker</b>, in alto sotto l\'indirizzo', 'On the build\'s page click <b>➜ Send to D4 Tracker</b>, at the top under the address')}</li>
+    <li>${s.lavoro ? `<b class="ok">${T('Carico la build…', 'Loading the build…')}</b>` : T('Fatto: arriva tutto, anche statistiche, abilità e Paragon', 'Done: everything comes in, stats, skills and Paragon too')}</li></ol><p class="tenue piccolo" style="margin:10px 0 0">${T(`Non vedi il pulsante? Nella pagina premi ${tasti('Ctrl+U')}, ${tasti('Ctrl+A')}, ${tasti('Ctrl+C')}, poi torna qui e premi ${tasti('Ctrl+V')}.`, `No button? On the page press ${tasti('Ctrl+U')}, ${tasti('Ctrl+A')}, ${tasti('Ctrl+C')}, then come back here and press ${tasti('Ctrl+V')}.`)}</p></div>
+    <p class="tenue piccolo" style="margin:16px 0 8px">${T('Oppure cerca su D4Guides:', 'Or search D4Guides:')}</p>`);
   metti('versioni', b ? `<div class="fila" style="margin-top:12px"><b>${e(b.titolo)}</b><span class="tenue piccolo">${b.url ? e(new URL(b.url).hostname) : ''}</span>${b.varianti.map((v, i) => `<button class="mini ${i === s.variante ? 'ok' : ''}" data-v="${i}" aria-pressed="${i === s.variante}">${i === s.variante ? '✓ ' : ''}${e(v)}</button>`).join('')}</div>` : '');
   metti('build', b ? `<div class="fila"><select id="sBuild" aria-label="Build">${s.builds.map(x => `<option value="${e(x.id)}" ${x === b ? 'selected' : ''}>${e(x.titolo)}</option>`).join('')}</select>
       <select id="sVar" aria-label="${T('Variante', 'Variant')}">${b.varianti.map((v, i) => `<option value="${i}" ${i === s.variante ? 'selected' : ''}>${e(v)}</option>`).join('')}</select>
@@ -505,7 +521,8 @@ function disegna(nuovo) {
     <div class="capo" style="margin:0;align-items:flex-start"><b>${e(x.mostra || x.nome)}</b><button class="mini" data-c="elimina_pezzo" data-id="${e(x.id)}" aria-label="${T('Elimina', 'Delete')} ${e(x.mostra || x.nome)}">✕</button></div>
     <span class="tenue piccolo">${e(n_(x.tipo + (x.posto && x.dove === 'addosso' ? ' ' + x.posto : '')))} ${x.potere || ''}</span>${x.giudizio ? ` <span class="voto ${COLORE[x.giudizio.voto]}">${e(x.giudizio.etichetta)}</span>` : ''}
     <details class="piccolo"><summary class="tenue">${x.giudizio ? T('Confronta', 'Compare') : T('Dettagli', 'Details')}</summary>${scambio(x.giudizio)}<div class="tenue">${x.righe.map(e).join('<br>')}</div></details></div></div>`).join('')}</div><button class="mini" style="margin-top:12px" data-c="svuota" data-dove="${d}">${T('Svuota', 'Clear')} ${e(n_(d))}</button></details>` : ''; }).join('') : `<p class="tenue">${T('Ancora nessuno. Li leggo da solo quando nel gioco ci passi sopra il mouse.', 'None yet. I read them by myself when you hover over them in the game.')}</p>`);
-  if (metti('chat', s.chat.map(m => `<div class="msg ${m.da === 'tu' ? 'tu' : ''}">${e(m.testo)}${chip(m.luoghi)}</div>`).join('') + (s.scrive ? `<p class="tenue">${T('Sta scrivendo…', 'Writing…')}</p>` : s.chat.length ? '' : `<p class="tenue">${T('Chiedi quello che vuoi: conosce la tua build, i tuoi pezzi e le tue statistiche.', 'Ask anything: it knows your build, your items and your stats.')}</p>`))) $('chat').scrollTop = $('chat').scrollHeight;
+  const finale = (s.chat.at(-1)?.id || '') + s.scrive, nuovoMsg = finale !== $('chat').dataset.finale; $('chat').dataset.finale = finale; // eliminando un vecchio messaggio la chat non salta in fondo
+  if (metti('chat', s.chat.map(m => `<div class="msg ${m.da === 'tu' ? 'tu' : ''}">${e(m.testo)}${chip(m.luoghi)}<button class="mini via" data-c="elimina_messaggio" data-id="${e(m.id)}" title="${T('Elimina', 'Delete')}" aria-label="${T('Elimina messaggio', 'Delete message')}">✕</button></div>`).join('') + (s.scrive ? `<p class="tenue">${T('Sta scrivendo…', 'Writing…')}</p>` : s.chat.length ? '' : `<p class="tenue">${T('Chiedi quello che vuoi: conosce la tua build, i tuoi pezzi e le tue statistiche.', 'Ask anything: it knows your build, your items and your stats.')}</p>`)) && nuovoMsg) $('chat').scrollTop = $('chat').scrollHeight;
   $('bChat').hidden = !s.chat.length; $('bChiedi').disabled = s.scrive;
   const rs = s.resistenze; $('sRes').hidden = !rs;
   metti('res', !rs ? '' : `${rs.passi.length ? `<ol class="passi">${rs.passi.map(x => `<li><div><b>${e(x.t)}</b><div class="tenue">${e(x.d)}</div></div></li>`).join('')}</ol>` : ''}<table><tr><th>${T('Resistenza', 'Resistance')}<th>${T('Adesso', 'Now')}${rs.passi.length ? `<th>${T('Dopo', 'After')}` : ''}</tr>${rs.righe.map(r => `<tr><td>${maiusc(r.nome)}<td class="${r.ora < 4000 ? 'mettere' : 'ok'}">${num(r.ora)}${rs.passi.length ? `<td class="${r.dopo < 3999 ? 'mettere' : 'ok'}">${num(r.dopo)}` : ''}</tr>`).join('')}</table><p class="tenue piccolo" style="margin-top:8px">${e(rs.nota)} ${T('Obiettivo: 4.000 ciascuna. I numeri vengono dall\'ultima scheda del personaggio che ho letto.', 'Goal: 4,000 each. The numbers come from the last character sheet I read.')}</p>`);
@@ -549,15 +566,26 @@ document.addEventListener('change', ev => {
   if (ev.target.id === 'sBuild') chiama('scegli', { build: ev.target.value, variante: 0 });
   if (ev.target.id === 'sVar') chiama('scegli', { build: s.build, variante: ev.target.value });
 });
-$('fBuild').onsubmit = async ev => {
-  ev.preventDefault(); metti('trovate', `<p class="tenue" style="margin-top:10px">${T('Cerco…', 'Searching…')}</p>`);
-  const r = await fetch('/builds?q=' + encodeURIComponent($('cercaBuild').value.trim())).then(x => x.ok ? x.json() : null).catch(() => null);
-  metti('trovate', !r ? `<p class="manca" style="margin-top:10px">${T('D4Guides non risponde: riprova tra poco.', 'D4Guides isn\'t answering: try again soon.')}</p>` : `<p class="tenue piccolo" style="margin:10px 0">${r.length ? T(`${r.length} build. Scegline una, poi la versione. Cerco solo su D4Guides: gli altri siti bloccano o vietano la ricerca ai programmi.`, `${r.length} builds. Pick one, then its version. I only search D4Guides: the other sites block or forbid programs.`) : T('Nessuna build trovata.', 'No builds found.')}</p><div style="max-height:360px;overflow-y:auto">${r.map(b => `<div class="boss"><div class="cresce"><b>${e(b.nome)}</b> <span class="tenue piccolo">${e([b.classe, b.tipo, b.grado, b.di && T('di ', 'by ') + b.di].filter(Boolean).join(' · '))}</span></div><a class="tag" href="https://d4guides.gg/en/build/${e(b.via)}" target="_blank" rel="noreferrer">D4Guides</a><button class="mini" data-build="${e(b.via)}">${T('Carica', 'Load')}</button></div>`).join('')}</div>`);
-};
+let turnoBuild = 0, attesaBuild;
+async function cercaBuilds() {
+  clearTimeout(attesaBuild); const mio = ++turnoBuild, q = $('cercaBuild').value.trim();
+  if (!$('trovate').innerHTML) metti('trovate', `<p class="tenue" style="margin-top:10px">${T('Cerco…', 'Searching…')}</p>`);
+  const r = await fetch('/builds?q=' + encodeURIComponent(q)).then(x => x.ok ? x.json() : null).catch(() => null);
+  if (mio !== turnoBuild) return; // intanto hai scritto altro
+  const moba = `<a class="tag" href="https://www.google.com/search?q=${encodeURIComponent('site:mobalytics.gg/diablo-4/builds ' + q)}" target="_blank" rel="noreferrer">${T('Cerca su Mobalytics', 'Search on Mobalytics')} ↗</a>`;
+  metti('trovate', !r ? `<p class="manca" style="margin-top:10px">${T('D4Guides non risponde: riprova tra poco.', 'D4Guides isn\'t answering: try again soon.')}</p>${moba}` : `<div class="fila" style="margin:10px 0"><span class="tenue piccolo cresce">${!r.length ? T('Nessuna build trovata su D4Guides.', 'No builds found on D4Guides.') : r[0].quasi ? T('Nessuna corrisponde del tutto. Le più vicine su D4Guides:', 'No exact match. Closest on D4Guides:') : r.length === 1 ? T('1 build su D4Guides.', '1 build on D4Guides.') : T(`${r.length} build su D4Guides. Scegline una, poi la versione.`, `${r.length} builds on D4Guides. Pick one, then its version.`)}</span>${moba}</div><div style="max-height:360px;overflow-y:auto">${r.map(b => `<div class="boss"><div class="cresce"><b>${e(b.nome)}</b> <span class="tenue piccolo">${e([b.classe, b.tipo, b.grado, b.di && T('di ', 'by ') + b.di].filter(Boolean).join(' · '))}</span></div><a class="tag" href="https://d4guides.gg/en/build/${e(b.via)}" target="_blank" rel="noreferrer">D4Guides</a><button class="mini" data-build="${e(b.via)}">${T('Carica', 'Load')}</button></div>`).join('')}</div>`);
+}
+$('fBuild').onsubmit = ev => { ev.preventDefault(); cercaBuilds(); };
+$('cercaBuild').oninput = ev => { clearTimeout(attesaBuild); if (ev.target.value.trim()) attesaBuild = setTimeout(cercaBuilds, 300); else { turnoBuild++; metti('trovate', ''); } };
 $('pulizia').onclick = ev => { const b = ev.target.closest('[data-via]'); if (b) chiama('buttati', { ids: b.dataset.via.split(' ') }); };
 $('trovate').onclick = async ev => { const b = ev.target.closest('[data-build]'); if (b && await chiama('link', { url: 'https://d4guides.gg/en/build/' + b.dataset.build })) metti('trovate', ''); };
 $('versioni').onclick = ev => { const b = ev.target.closest('[data-v]'); if (b) chiama('scegli', { build: s.build, variante: +b.dataset.v }); };
 $('fLink').onsubmit = async ev => { ev.preventDefault(); if (await chiama('link', { url: $('url').value })) $('url').value = ''; };
+// Il codice di una pagina Mobalytics si incolla ovunque nell'app, senza cercare la casella.
+document.addEventListener('paste', async ev => {
+  const testo = ev.clipboardData?.getData('text/plain') || ''; if (!testo.includes('__PRELOADED_STATE__')) return;
+  ev.preventDefault(); location.hash = 'build'; await chiama('incolla', { testo });
+});
 $('bIncolla').onclick = async () => { if (await chiama('incolla', { testo: $('incolla').value })) $('incolla').value = ''; };
 $('bScan').onclick = () => chiama('scansione', { attiva: !s.scansione });
 $('bFoto').onclick = () => chiama('foto');

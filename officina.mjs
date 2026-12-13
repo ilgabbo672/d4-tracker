@@ -50,7 +50,7 @@ export function officina(f, pezzi, ultimo, postoDi, tutti, lingua = 'it', ricett
   const t = (it, en) => lingua === 'en' ? en : it, { larghezza: W, altezza: H } = f, sx = f.righe.filter(r => r.x < 0.62 * W), vede = re => sx.find(r => re.test(r.t));
   const incanto = vede(/\bto replace af|affix to be rep|already has an ench/i), tempr = !incanto && vede(/to add aff/i);
   if (!incanto && !tempr) return null;
-  const ok = '#3FD99B', forse = '#FFC247', no = '#FF6B78', tipo = incanto ? 'incanto' : 'tempra';
+  const ok = '#3FD99B', forse = '#FFB02E', no = '#FF8177', tipo = incanto ? 'incanto' : 'tempra';
   const righe = sx.map(r => ({ ...r, t: r.t.replace(/^.{0,3}[•·]\s*/, '') })).map(r => ({ r, m: r.t.match(/((?:to )?[A-Za-z][A-Za-z'’ ]{3,}?)\W*$/) })).filter(({ r, m }) => m && /^\W*[+x[\d]/i.test(r.t) && /\d/.test(r.t.slice(0, m.index)) && !/level|reroll|required|gold|charge/i.test(r.t))
     .map(({ r, m }) => ({ r, nome: m[1].trim() + (sx.some(q => /^\W*multiplier\W*$/i.test(q.t) && q.y > r.y && q.y - r.y < 2.5 * r.h && Math.abs(q.x - r.x) < 0.05 * W) ? ' Multiplier' : ''), x: /^\W*x/i.test(r.t), v: numero(r.t.match(/\d[\d.,]*/)[0]), gamma: /^\W*[+x]?\s?\[|^\W*[+x]?\d[\d.,]*\s?-\s?\d|^\s*-\s/i.test(r.t) }));
   const uguale = (a, b) => !a.gamma && a.v === b.v && stessa(a, b);
@@ -89,7 +89,7 @@ export function officina(f, pezzi, ultimo, postoDi, tutti, lingua = 'it', ricett
   }
   out.push({ piccolo: true, t: `${t('Cambi', 'Replacing')}: ${vecchio.nome}` });
   const manca = (posto.statistiche || []).filter((n, i) => 100 - i * 5 + (posto.prioritarie?.includes(n) ? 40 : 0) > base && !altri.some(a => vuole(a, n)) && !vuole(vecchio, n) && !offerte.some(r => vuole(r, n)));
-  if (buone.length) out.push({ titolo: true, t: t('Qui possono uscire, in ordine', 'You can get here, best first') }, ...buone.slice(0, 4).map(r => ({ a: vale(r) >= 80 ? '★' : '•', c: vale(r) >= 80 ? ok : '#94A3BD', t: r.nome })));
+  if (buone.length) out.push({ titolo: true, t: t('Qui possono uscire, in ordine', 'You can get here, best first') }, ...buone.slice(0, 4).map(r => ({ a: vale(r) >= 80 ? '★' : '•', c: vale(r) >= 80 ? ok : '#B8A494', t: r.nome })));
   else if (base >= 80 && !manca.length) out.push({ a: '✓', c: ok, t: t('La build vuole già questa: tienila', 'Your build already wants this one: keep it') });
   if (manca.length) out.push({ piccolo: true, t: offerte.length ? t(`Non le vedo in questo elenco (scorri per controllare): ${manca.join(', ')}`, `Not in this list so far (scroll to check): ${manca.join(', ')}`) : t(`Cerca di ottenere: ${manca.join(', ')}. Apri l'elenco con l'occhio per vedere se possono uscire.`, `Aim for: ${manca.join(', ')}. Open the list (eye button) to see if they can appear.`) });
   return { tipo, righe: out };

@@ -26,10 +26,10 @@ $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   Title="D4 Tracker overlay" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
   Focusable="False" IsHitTestVisible="False" SizeToContent="WidthAndHeight" ResizeMode="NoResize" FontFamily="Segoe UI">
-  <Border x:Name="Bordo" Background="#F20E131D" BorderBrush="#148EFF" BorderThickness="1" CornerRadius="8" Padding="16,12" Width="370">
+  <Border x:Name="Bordo" Background="#F2150D0C" BorderBrush="#B3262F" BorderThickness="1" CornerRadius="8" Padding="16,12" Width="370">
     <StackPanel>
-      <DockPanel><TextBlock x:Name="Chiudi" Text="&#x2715;" Foreground="#FF6B78" FontSize="15" FontWeight="Bold" Padding="10,0,0,0" Cursor="Hand" Background="Transparent" DockPanel.Dock="Right" Visibility="Collapsed"/>
-        <TextBlock x:Name="Titolo" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/></DockPanel>
+      <DockPanel><TextBlock x:Name="Chiudi" Text="&#x2715;" Foreground="#FF8177" FontSize="15" FontWeight="Bold" Padding="10,0,0,0" Cursor="Hand" Background="Transparent" DockPanel.Dock="Right" Visibility="Collapsed"/>
+        <TextBlock x:Name="Titolo" FontSize="19" FontWeight="Bold" FontFamily="Palatino Linotype" TextWrapping="Wrap"/></DockPanel>
       <StackPanel x:Name="Righe" Margin="0,4,0,0"/>
     </StackPanel>
   </Border>
@@ -42,7 +42,7 @@ function New-Finestra([string]$Id, [int]$Larga) {
   $o.h = (New-Object System.Windows.Interop.WindowInteropHelper $f).EnsureHandle()
   $o.stile = [Ov]::GetWindowLong($o.h, -20) -bor 0x08000080
   [void][Ov]::SetWindowLong($o.h, -20, ($o.stile -bor 0x20))
-  if ($Larga) { $b = $f.FindName('Bordo'); $b.Width = $Larga; $b.Padding = '12,8'; $o.titolo.FontSize = 13; $o.titolo.Foreground = '#5CB8FF'; $f.Tag = $Id; $o.chiudi.Tag = $Id }
+  if ($Larga) { $b = $f.FindName('Bordo'); $b.Width = $Larga; $b.Padding = '12,8'; $o.titolo.FontSize = 15; $o.titolo.Foreground = '#E9C48F'; $f.Tag = $Id; $o.chiudi.Tag = $Id }
   $o
 }
 function Send-App([string]$Cosa, [string]$Dati) { $web.Headers['x-app'] = '1'; [void]$web.UploadString("http://127.0.0.1:$Porta/$Cosa", $Dati) }
@@ -50,9 +50,9 @@ $principale = New-Finestra '' 0
 # Cerchio sopra la mappa aperta nel gioco; una freccia sul bordo quando il posto è fuori dallo schermo.
 $segno = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="D4 Tracker segno" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True" ShowActivated="False" Focusable="False" IsHitTestVisible="False" Width="200" Height="200" ResizeMode="NoResize" FontFamily="Segoe UI">
-  <Grid><Ellipse x:Name="Cerchio" Width="64" Height="64" Stroke="#FFC247" StrokeThickness="5"/>
-    <TextBlock x:Name="Freccia" Text="&#x27A4;" FontSize="54" Foreground="#FFC247" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform x:Name="Giro"/></TextBlock.RenderTransform></TextBlock>
-    <Border Background="#F20E131D" CornerRadius="6" Padding="8,3" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"><TextBlock x:Name="Nome" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"/></Border></Grid>
+  <Grid><Ellipse x:Name="Cerchio" Width="64" Height="64" Stroke="#FFB02E" StrokeThickness="5"/>
+    <TextBlock x:Name="Freccia" Text="&#x27A4;" FontSize="54" Foreground="#FFB02E" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform x:Name="Giro"/></TextBlock.RenderTransform></TextBlock>
+    <Border Background="#F2150D0C" CornerRadius="6" Padding="8,3" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"><TextBlock x:Name="Nome" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"/></Border></Grid>
 </Window>
 '@)))
 $segnoH = (New-Object System.Windows.Interop.WindowInteropHelper $segno).EnsureHandle(); [void][Ov]::SetWindowLong($segnoH, -20, ([Ov]::GetWindowLong($segnoH, -20) -bor 0x080000A0))
@@ -83,7 +83,7 @@ function Show-Righe($f, $o) {
     $d = New-Object System.Windows.Controls.DockPanel; $d.Margin = if ($r.titolo) { '0,9,0,1' } else { '0,2,0,0' }
     if ($r.a) { $b = New-Testo $r.a $r.c 14; $b.Width = 20; $b.FontWeight = 'Bold'; [void]$d.Children.Add($b) }
     if ($r.v) { $b = New-Testo $r.v '#FFFFFF' 14; $b.FontWeight = 'SemiBold'; $b.Margin = '10,0,0,0'; [System.Windows.Controls.DockPanel]::SetDock($b, 'Right'); [void]$d.Children.Add($b) }
-    $b = New-Testo $r.t $(if ($r.piccolo) { '#94A3BD' } elseif ($r.titolo) { '#5CB8FF' } else { '#EAF0FA' }) $(if ($r.piccolo) { 12 } else { 14 })
+    $b = New-Testo $r.t $(if ($r.piccolo) { '#B8A494' } elseif ($r.titolo) { '#E9C48F' } else { '#F4EADC' }) $(if ($r.piccolo) { 12 } else { 14 })
     if ($r.titolo) { $b.FontWeight = 'Bold' }
     if ($r.azione) { $d.Tag = $r.azione; $d.Cursor = 'Hand'; $d.Background = 'Transparent'; $d.Add_MouseLeftButtonDown({ param($chi, $ev) $ev.Handled = $true; try { Send-App 'riquadro' $chi.Tag } catch { } }) }
     [void]$d.Children.Add($b); [void]$f.elenco.Children.Add($d)

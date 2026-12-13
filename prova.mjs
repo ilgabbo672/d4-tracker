@@ -114,7 +114,7 @@ assert.deepEqual(G.valori(pi.righe), { Armor: { v: 2805, u: '' }, 'Maximum Life'
 assert.deepEqual(L.leggiStat(I.traduciSchermata(f([r(1200, 300, 'Armatura e resistenze'), r(1200, 400, 'Robustezza'), r(1550, 402, '104.824'), r(1200, 500, 'Resistenza a Ombra 681'), r(1200, 550, 'Resistenza a Fuoco'), r(1550, 550, '1.301')]))), { robustezza: 104824, fuoco: 1301, ombra: 681 });
 assert.equal(I.nodoItaliano('+3.0% Healing Received\nAnother +15.0% Damage to Elites if requirements met:\n+10% Damage\n+5 Willpower'), '+3.0% Cure ricevute\nAltri +15.0% Danni agli élite con il requisito:\n+10% Danni\n+5 Volontà');
 assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità Occult, +7.0%[x] Danni abilità Occult, Capture Damage');
-assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità Occult, Resistenza a tutti gli elementi');
+assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità occulto, Resistenza a tutti gli elementi');
 assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
 assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');
 // scheda "come dovrebbe essere": i pantaloni veri, con l'aspetto che la build mette sul torso
@@ -214,6 +214,10 @@ const schede = G.leggiSchede('<article class="build-card-ssr"><a href="/en/build
 assert.deepEqual(schede, [{ via: 'warlock-umbral-chains', nome: 'Umbral Chains', classe: 'Warlock', tipo: 'Endgame', grado: 'S-Tier', di: 'Chrix' }]);
 const mp = G.dallaMappa('<loc>https://x/en/build/warlock-doom-shadow-by-sayra2990</loc><loc>https://x/en/build/druid-pulverize-leveling</loc>'); assert.deepEqual(mp.map(b => [b.nome, b.classe, b.tipo, b.di]), [['Doom Shadow', 'Warlock', '', 'sayra2990'], ['Pulverize', 'Druid', 'Leveling', '']]);
 assert.deepEqual(G.cercaBuild([...mp, ...schede], 'warlock').map(b => b.via), ['warlock-umbral-chains', 'warlock-doom-shadow-by-sayra2990']);
+for (const q of ['umbrel chians', 'umbralchains', 'catene umbral stregone', 'best Umbral Chains build', 'umbral end game']) assert.equal(G.cercaBuild([...mp, ...schede], q)[0]?.via, 'warlock-umbral-chains', q); // errori, parole attaccate, italiano
+assert.deepEqual(G.cercaBuild([...mp, ...schede], 'druido livellamento').map(b => [b.via, b.quasi]), [['druid-pulverize-leveling', undefined]]);
+assert.equal(G.cercaBuild([...mp, ...schede], 'umbral xyzzy')[0].quasi, true); assert.deepEqual(G.cercaBuild(mp, 'xyzzy'), []);
+assert.equal(G.cercaBuild([...schede, ...mp], '', 'Druid')[0].via, 'druid-pulverize-leveling');
 // revisione di una Fossa
 const riv = (c, d = {}) => C.revisione(c, d, 'en').map(x => [x.s, x.t]);
 assert.deepEqual(riv({ grado: 100, vinta: 420e3, piani: { 1: 0, 2: 300e3 } }), [[true, 'Cleared in 7:00'], [true, 'You never died'], [false, 'Floor 1 took 5:00 of 7:00'], [true, 'Your damage is enough up to about Pit 104']]);
@@ -241,4 +245,27 @@ assert.equal(M.segna(vista, { u: 0.1, v: 0.4 }, 2560, 1440).fuori, true); assert
 // wiki: la domanda in italiano trova la voce inglese
 const ind = W.indice([{ t: 'Upgrade to Mythic', k: 'cube', x: 'Ancestral Unique Item 5x Resplendent Spark' }, { t: 'Varshan', k: 'boss', x: 'lair boss' }]);
 assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgrade to Mythic'); assert.deepEqual(W.cerca(ind, 'xyz'), []);
+
+// Build da Mobalytics: il codice della pagina copiato dal giocatore
+{
+  const B = await import('./mobalytics.mjs');
+  const slot = (gameSlotSlug, title, type, modifiers) => ({ gameSlotSlug, gameEntity: { title, type, modifiers } });
+  const doc = { tags: { data: [{ groupSlug: 'class', name: 'Rogue' }] }, data: { name: 'Prova', childrenIds: ['root'], buildVariants: { values: [{ id: '3',
+    genericBuilder: { slots: [slot('dual-wield-weapon-1', 'Lama', 'uniqueItems', { gearStats: [{ id: 'critical-strike-damage-multiplier', isGreater: true }, { id: 'ranks-to-core-skills' }], temperingStats: [{ id: 'worldly-endurance-maximum-life' }], horadricStats: [null, { id: '1-set-count-to-rite-of-the-nameless' }], isMythic: true }), slot('ranged-weapon', 'Arco', 'aspects', null), slot('helm', 'Elmo X', 'aspects', null), slot('season-12-charm-1', 'Fer', 'charms', null)] },
+    skillTree: { skills: [{ skill: { slug: 'dash' } }, { skill: { slug: 'dash' } }, { skill: { slug: 'dash-fast' } }] }, assignedSkills: { skills: [{ position: 1, skill: { slug: 'dash', name: 'Dash' } }] },
+    paragon: { nodes: [{ slug: 'rogue-b-x11-y2' }], boards: [{ x: 0, y: 0, board: { slug: 'rogue-starter-board' } }, { x: -1, y: 1, board: { slug: 'rogue-c' } }, { x: -1, y: 0, rotation: 90, board: { slug: 'rogue-b' }, glyph: { slug: 'rogue-canny' } }] } }] } },
+    content: [{ id: 'root', data: { childrenIds: ['1'] } }, { id: '1', data: { childrenVariants: [{ id: '3', title: 'Push', childrenIds: ['2'] }] } }, { id: '2', data: { title: 'Equipment', x: { root: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Usa ' }, { type: 'static-data-widget', label: 'Dash' }] }] } } } }] };
+  const pagina = d => `<link rel="canonical" href="https://mobalytics.gg/diablo-4/builds/prova"/><script>window.__PRELOADED_STATE__=${JSON.stringify({ diablo4State: { apollo: { graphqlV2: { queries: [{ state: {} }, { state: { data: [{ game: { documents: { userGeneratedDocumentBySlug: { data: d } } } }] } }] } } } })};</script>`;
+  const r = B.daMobalytics(pagina(doc), {}, { tabelloni: { 7: { nome: 'B', icona: 'i' } } }), v = r.varianti[0];
+  assert.deepEqual([r.url, r.titolo, r.classe, v.nome], ['https://mobalytics.gg/diablo-4/builds/prova', 'Prova', 'Rogue', 'Push']);
+  assert.deepEqual(v.pezzi.map(p => [p.slot, p.nome, p.mitico]), [['Elmo', 'Elmo X', false], ['Arma', 'Lama', true], ['Mano secondaria', 'Arco', false]]);
+  assert.deepEqual([v.pezzi[1].statistiche, v.pezzi[1].prioritarie, v.pezzi[1].tempra, v.pezzi[1].horadric], [['x% Critical Strike Damage Multiplier', 'Ranks to Core Skills'], ['x% Critical Strike Damage Multiplier'], 'Maximum Life', '+1 to the set bonus count of Rite of the Nameless']);
+  assert.deepEqual(v.abilita.map(a => [a.nome, a.di, a.gradi, a.tasto]), [['Dash', '', 2, 1], ['Fast', 'dash', 1, 0]]);
+  assert.deepEqual(v.tabelloni.map(t => [t.nome, t.id, t.padre, t.uscita, t.nodi.join()]), [['Starter', 6, null, '', ''], ['B', 7, 0, 'top', '1,10'], ['C', undefined, 1, 'right', '']]);
+  assert.match(v.note, /## Equipment\nUsa Dash/);
+  assert.equal(B.daMobalytics(pagina({ data: {} })), null); assert.equal(B.daMobalytics('__PRELOADED_STATE__={rotto'), null);
+}
+// pulsante di Mobalytics nei preferiti: si aggiunge una volta e non tocca gli altri
+{ const B = await import('./mobalytics.mjs'), u = B.pulsante(1, true); new Function(u.slice(11)); const x = B.conPulsante(null, 'Send', u); assert.equal(x.roots.bookmark_bar.children[0].url, u); assert.equal(B.conPulsante(x, 'Send', u), null);
+  x.checksum = 'a'; x.roots.bookmark_bar.children.push({ id: '9', name: 'Mio', type: 'url', url: 'https://x/' }); const y = B.conPulsante(x, 'Manda', B.pulsante(2, false)); assert.deepEqual(y.roots.bookmark_bar.children.map(b => b.name), ['Manda', 'Mio']); assert.equal(y.checksum, undefined); }
 console.log('Prove superate');

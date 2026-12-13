@@ -171,7 +171,25 @@ export const dallaMappa = xml => [...new Set([...xml.matchAll(/<loc>[^<]*\/en\/b
   const [, classe, r] = via.match(/^([a-z]+)-(.+)$/) || [, '', via], su = x => x.replace(/(^|-)([a-z])/g, (_, a, b) => (a && ' ') + b.toUpperCase()), [nome, di = ''] = r.split('-by-'), liv = /-leveling/.test(nome);
   return { via, nome: su(nome.replace(/-leveling/, '').replace(/-(season-\d+)$/, '-$1')), classe: su(classe), tipo: liv ? 'Leveling' : '', grado: '', di };
 });
-export function cercaBuild(tutte, q) {
-  const parole = q.toLowerCase().split(/\s+/).filter(Boolean), ordineG = g => 'SABCD'.indexOf(g[0] || 'Z') >>> 0;
-  return tutte.filter(b => { const t = `${b.nome} ${b.classe} ${b.tipo} ${b.grado} ${b.di}`.toLowerCase(); return parole.every(p => t.includes(p)); }).sort((a, b) => ordineG(a.grado) - ordineG(b.grado)).slice(0, 200);
+const ALTRI_NOMI = { stregone: 'warlock', strega: 'warlock', wl: 'warlock', incantatore: 'sorcerer', incantatrice: 'sorcerer', mago: 'sorcerer', maga: 'sorcerer', barbaro: 'barbarian', tagliagole: 'rogue', ladro: 'rogue', ladra: 'rogue', paladino: 'paladin', druido: 'druid', negromante: 'necromancer', sb: 'spiritborn', livellamento: 'leveling', livellare: 'leveling', levelling: 'leveling', lvl: 'leveling', lv: 'leveling' };
+const INUTILI = new Set('build builds guide guida diablo d4 best migliore migliori top per for the di da con with a an my mia'.split(' '));
+const paroleDi = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/end[ -]game/g, 'endgame').split(/[^a-z0-9]+/).filter(Boolean);
+function errori(a, b) { // lettere sbagliate, mancanti, in più o scambiate tra due parole
+  const d = [...Array(a.length + 1)].map((_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+const quantoVale = (p, campo) => campo.includes(p) ? 4 : campo.some(x => x.startsWith(p)) ? 3 : p.length > 2 && campo.join('').includes(p) ? 2 : p.length > 3 && campo.some(x => errori(p, x) <= (p.length > 6 ? 2 : 1)) ? 1 : 0;
+// Regge errori di battitura e nomi italiani delle classi. Se nessuna build ha tutte le parole, torna le più vicine con "quasi". A pari merito prima la tua classe.
+export function cercaBuild(tutte, q, classe = '') {
+  const parole = paroleDi(q).filter(p => !INUTILI.has(p) && !/^(season|stagione|s?\d+)$/.test(p)).map(p => ALTRI_NOMI[p] || p), ordineG = g => 'SABCD'.indexOf(g[0] || 'Z') >>> 0;
+  const r = tutte.map(b => {
+    const campi = [[paroleDi(b.nome), 3], [paroleDi(`${b.classe} ${b.tipo}`), 2], [paroleDi(`${b.grado} ${b.di}`), 1]], punti = parole.map(p => Math.max(...campi.map(([c, peso]) => quantoVale(p, c) * peso)));
+    return { b, trovate: punti.filter(Boolean).length, punti: punti.reduce((x, y) => x + y, 0), mia: +(b.classe === classe) };
+  }), meglio = Math.max(0, ...r.map(x => x.trovate)), quasi = meglio < parole.length;
+  if (quasi && !meglio) return [];
+  return r.filter(x => x.trovate === meglio).sort((x, y) => y.punti - x.punti || y.mia - x.mia || ordineG(x.b.grado) - ordineG(y.b.grado)).slice(0, 200).map(x => quasi ? { ...x.b, quasi } : x.b);
 }

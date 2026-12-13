@@ -22,7 +22,9 @@ function scritto(n) {
     case 'listitem': return `\n- ${figli('').trim()}`;
     case 'tablecell': return figli(' ').replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/#### /g, '').trim();
     case 'tablerow': return `\n| ${figli(' | ')} |`;
-    case 'paragraph': case 'list': case 'table': return `\n${figli('')}\n`;
+    case 'list': return `\n${(n.children || []).map((c, i) => scritto(c).replace(/^\n- /, n.listType === 'number' ? `\n${i + 1}. ` : '\n- ')).join('')}\n`;
+    case 'paragraph': { const t = figli('').trim(), soli = (n.children || []).filter(c => c.type !== 'linebreak'); return soli.length && t && t.length < 70 && !/[\n.]/.test(t) && soli.every(c => c.type === 'text' && c.format & 1) ? `\n#### ${t}\n` : `\n${figli('')}\n`; } // una riga tutta in grassetto fa da titolo
+    case 'table': return `\n${figli('')}\n`;
     default: return figli('');
   }
 }
@@ -108,18 +110,19 @@ export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, 
   const nomeClasse = d.tags?.data?.find(t => t.groupSlug === 'class')?.name || '', classe = slug(nomeClasse), contenuto = Array.isArray(d.content) ? d.content : [];
   const scelte = contenuto.flatMap(c => c.data?.childrenVariants || []), inizio = d.data.childrenIds?.length ? d.data.childrenIds : ['root'], noti = Object.values(talismani);
   const varianti = d.data.buildVariants.values.map((v, n) => {
+    const priorita = new Map([v.equipmentPriorityList, v.talismansPriorityList].flatMap(l => (Array.isArray(l) ? l : []).map((x, i) => [x?.type, i + 1]))); // l'ordine in cui l'autore dice di prenderli
     const voci = (v.genericBuilder?.slots || []).filter(s => s?.gameEntity?.title), pezzi = [], scelta = scelte.find(x => String(x.id) === String(v.id));
     // Barbari e ladri hanno più armi: l'app tiene le prime due, come fa con D4Guides.
     const armi = voci.filter(s => !POSTO[s.gameSlotSlug] && /weapon/.test(s.gameSlotSlug)), liberi = ['Arma', 'Mano secondaria'].filter(a => !voci.some(s => POSTO[s.gameSlotSlug] === a));
     for (const s of voci) {
       const slot = POSTO[s.gameSlotSlug] || liberi[armi.indexOf(s)], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
       const unico = x.type === 'uniqueItems', righe = vivi('gearStats').filter(g => g.id);
-      pezzi.push({ slot, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
+      pezzi.push({ slot, priorita: priorita.get(s.gameSlotSlug) || 0, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
         tempra: vivi('temperingStats').map(t => tempra(t.id)).join(' + '), horadric: vivi('horadricStats').map(h => bonusSet(h.id)).join(' + '),
         trasfigura: [...vivi('kulleanTransfiguredStats').map(t => titolo(t.id.replace(new RegExp(`-${classe}$`), ''))), ...vivi('transfiguredStats').map(t => statistica(t.id.replace(/^[a-z]+-(?=.)/, '')))].join(' + '), gemme: vivi('socketStats').map(g => titolo(g.slug)) });
     }
     pezzi.sort((a, b) => SLOT.indexOf(a.slot) - SLOT.indexOf(b.slot));
-    const talismano = tipo => voci.filter(s => s.gameEntity.type === tipo).sort((a, b) => a.gameSlotSlug.localeCompare(b.gameSlotSlug)).map(s => ({ nome: s.gameEntity.title, set: '', icona: '', ...noti.find(t => slug(t.nome) === slug(s.gameEntity.title)), statistiche: (s.gameEntity.modifiers?.charmStats || []).filter(Boolean).map(g => statistica(g.id)) }));
+    const talismano = tipo => voci.filter(s => s.gameEntity.type === tipo).sort((a, b) => a.gameSlotSlug.localeCompare(b.gameSlotSlug)).map(s => ({ nome: s.gameEntity.title, priorita: priorita.get(s.gameSlotSlug) || 0, set: '', icona: '', ...noti.find(t => slug(t.nome) === slug(s.gameEntity.title)), statistiche: (s.gameEntity.modifiers?.charmStats || []).filter(Boolean).map(g => statistica(g.id)) }));
     const tab = tavole(v.paragon, classe, { tabelloni, glifi }), charm = talismano('charms'), anime = (v.assignedSkills?.soulShards || []).filter(x => x?.shard?.slug).map(x => `- ${[x.shard.slug, ...(x.fragments || []).map(f => f?.slug).filter(Boolean)].map(titolo).join(' + ')}`);
     const visti = new Set(), proprie = guida(contenuto, scelta?.childrenIds, visti), comuni = guida(contenuto, inizio, visti), intro = testi(scelta?.description).join('\n').trim();
     return { nome: scelta?.title || `${n + 1}`, pezzi, paragon: tab.map(t => `${t.nome}: glifo ${t.glifo || '-'} ${t.livello || ''}`), abilita: abilitaDi(v, abilita), tabelloni: tab, charm, sigillo: talismano('seals')[0] || null,

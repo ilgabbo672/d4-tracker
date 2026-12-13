@@ -14,6 +14,17 @@ export function caselle(tabelloni, nodi) {
   });
   return tutte;
 }
+// Mobalytics non elenca gli incavi dei glifi né le porte usate per attaccare un tabellone: senza, il percorso si spezza. D4Guides li ha già, e lì non cambia niente.
+const LATO = { top: (x, y) => y === 0, bottom: (x, y) => y === 20, left: x => x === 0, right: x => x === 20 };
+export function completa(tabelloni, nodi) {
+  const fuori = tabelloni.map(t => ({ ...t, nodi: [...t.nodi] })), metti = (t, n) => { const id = n && n.r + ',' + n.c; if (id && !t.nodi.includes(id)) t.nodi.push(id); };
+  fuori.forEach((t, i) => {
+    if (t.glifo) metti(t, nodi[t.id]?.find(n => n.k === 'glyph_socket'));
+    const padre = i && fuori[t.padre ?? i - 1]; if (!padre) return;
+    const gira = GIRA[padre.rotazione] || ((r, c) => [c, r]); metti(padre, nodi[padre.id]?.find(n => n.k === 'gate' && LATO[t.uscita]?.(...gira(n.r, n.c))));
+  });
+  return fuori;
+}
 const attorno = (tutte, n) => VICINI.flatMap(([a, b, f]) => {
   const q = tutte.get(`${n.x + a},${n.y + b}`), oltre = n.k === 'gate' && tutte.get(`${n.x + 2 * a},${n.y + 2 * b}`);
   return q ? [[q, f]] : oltre?.k === 'gate' && oltre.i !== n.i ? [[oltre, f]] : [];

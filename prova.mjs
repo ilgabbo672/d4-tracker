@@ -113,7 +113,8 @@ assert.deepEqual([pi.nome, pi.tipo, pi.potere, G.robustezzaGioco(pi)], ['Scisma 
 assert.deepEqual(G.valori(pi.righe), { Armor: { v: 2805, u: '' }, 'Maximum Life': { v: 1450, u: '' }, 'x Vulnerable Damage': { v: 27, u: 'x' }, 'to Umbral Chains': { v: 3, u: '' }, 'Cooldown Reduction': { v: 8, u: '%' } });
 assert.deepEqual(L.leggiStat(I.traduciSchermata(f([r(1200, 300, 'Armatura e resistenze'), r(1200, 400, 'Robustezza'), r(1550, 402, '104.824'), r(1200, 500, 'Resistenza a Ombra 681'), r(1200, 550, 'Resistenza a Fuoco'), r(1550, 550, '1.301')]))), { robustezza: 104824, fuoco: 1301, ombra: 681 });
 assert.equal(I.nodoItaliano('+3.0% Healing Received\nAnother +15.0% Damage to Elites if requirements met:\n+10% Damage\n+5 Willpower'), '+3.0% Cure ricevute\nAltri +15.0% Danni agli élite con il requisito:\n+10% Danni\n+5 Volontà');
-assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità Occult, +7.0%[x] Danni abilità Occult, Capture Damage');
+assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità occulto, +7.0%[x] Danni abilità occulto, Capture Damage');
+assert.equal(I.nomiItaliani('Maximum Fury, Fury Regeneration, Maximum Mana, Life Regeneration'), 'Furia massima, Rigenerazione furia, Mana massimo, Rigenerazione vita');
 assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità occulto, Resistenza a tutti gli elementi');
 assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
 assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');
@@ -250,7 +251,7 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
 {
   const B = await import('./mobalytics.mjs');
   const slot = (gameSlotSlug, title, type, modifiers) => ({ gameSlotSlug, gameEntity: { title, type, modifiers } });
-  const doc = { tags: { data: [{ groupSlug: 'class', name: 'Rogue' }] }, data: { name: 'Prova', childrenIds: ['root'], buildVariants: { values: [{ id: '3',
+  const doc = { tags: { data: [{ groupSlug: 'class', name: 'Rogue' }] }, data: { name: 'Prova', childrenIds: ['root'], buildVariants: { values: [{ id: '3', equipmentPriorityList: [{ type: 'ranged-weapon' }, { type: 'helm' }],
     genericBuilder: { slots: [slot('dual-wield-weapon-1', 'Lama', 'uniqueItems', { gearStats: [{ id: 'critical-strike-damage-multiplier', isGreater: true }, { id: 'ranks-to-core-skills' }], temperingStats: [{ id: 'worldly-endurance-maximum-life' }], horadricStats: [null, { id: '1-set-count-to-rite-of-the-nameless' }], isMythic: true }), slot('ranged-weapon', 'Arco', 'aspects', null), slot('helm', 'Elmo X', 'aspects', null), slot('season-12-charm-1', 'Fer', 'charms', null)] },
     skillTree: { skills: [{ skill: { slug: 'dash' } }, { skill: { slug: 'dash' } }, { skill: { slug: 'dash-fast' } }] }, assignedSkills: { skills: [{ position: 1, skill: { slug: 'dash', name: 'Dash' } }] },
     paragon: { nodes: [{ slug: 'rogue-b-x11-y2' }], boards: [{ x: 0, y: 0, board: { slug: 'rogue-starter-board' } }, { x: -1, y: 1, board: { slug: 'rogue-c' } }, { x: -1, y: 0, rotation: 90, board: { slug: 'rogue-b' }, glyph: { slug: 'rogue-canny' } }] } }] } },
@@ -259,11 +260,21 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
   const r = B.daMobalytics(pagina(doc), {}, { tabelloni: { 7: { nome: 'B', icona: 'i' } } }), v = r.varianti[0];
   assert.deepEqual([r.url, r.titolo, r.classe, v.nome], ['https://mobalytics.gg/diablo-4/builds/prova', 'Prova', 'Rogue', 'Push']);
   assert.deepEqual(v.pezzi.map(p => [p.slot, p.nome, p.mitico]), [['Elmo', 'Elmo X', false], ['Arma', 'Lama', true], ['Mano secondaria', 'Arco', false]]);
+  assert.deepEqual(v.pezzi.map(p => p.priorita), [2, 0, 1]);
   assert.deepEqual([v.pezzi[1].statistiche, v.pezzi[1].prioritarie, v.pezzi[1].tempra, v.pezzi[1].horadric], [['x% Critical Strike Damage Multiplier', 'Ranks to Core Skills'], ['x% Critical Strike Damage Multiplier'], 'Maximum Life', '+1 to the set bonus count of Rite of the Nameless']);
   assert.deepEqual(v.abilita.map(a => [a.nome, a.di, a.gradi, a.tasto]), [['Dash', '', 2, 1], ['Fast', 'dash', 1, 0]]);
   assert.deepEqual(v.tabelloni.map(t => [t.nome, t.id, t.padre, t.uscita, t.nodi.join()]), [['Starter', 6, null, '', ''], ['B', 7, 0, 'top', '1,10'], ['C', undefined, 1, 'right', '']]);
   assert.match(v.note, /## Equipment\nUsa Dash/);
   assert.equal(B.daMobalytics(pagina({ data: {} })), null); assert.equal(B.daMobalytics('__PRELOADED_STATE__={rotto'), null);
+}
+{ // Paragon da Mobalytics: incavo e porta mancanti si aggiungono, una build già completa resta uguale
+  const P = await import('./paragon.mjs'), nodi = { 1: [{ r: 0, c: 10, k: 'gate' }, { r: 10, c: 0, k: 'gate' }, { r: 5, c: 5, k: 'glyph_socket' }, { r: 1, c: 10, k: 'normal' }], 2: [{ r: 20, c: 10, k: 'gate' }] };
+  const t = [{ id: 1, padre: null, uscita: '', rotazione: 0, glifo: 'A', nodi: ['1,10'] }, { id: 2, padre: 0, uscita: 'top', rotazione: 0, glifo: '', nodi: [] }], x = P.completa(t, nodi);
+  assert.deepEqual(x[0].nodi, ['1,10', '5,5', '0,10']); assert.deepEqual(P.completa(x, nodi), x); assert.deepEqual(t[0].nodi, ['1,10']);
+  const G = await import('./giudizio.mjs');
+  assert.deepEqual(G.leggiNodi('<li class="pbd-node pbd-node--magic" data-cells="3,14 4,2"><div class="pbd-node__title">Prova</div><ul class="pbd-node__attrs"><li><span class="gt">Vita massima: +4,0%</li></ul></li>')['4,2'], { n: 'Prova', t: '+4.0% Vita massima' });
+  const voce = (f, tipo) => `<div class="db-skill-item"><img src="/a/${f}.webp" alt="" class="db-skill-item__icon" loading="lazy"><h3 class="db-skill-item__name">${f}</h3>${tipo ? `<span class="type-badge type-badge--${tipo}">x</span>` : `<p class="db-skill-item__desc">testo ${f}</p>`}</div>`;
+  const h = voce('a') + voce('b') + '<h2>Skill Tree</h2>' + voce('b', 'active') + voce('a', 'passive'); assert.deepEqual(G.leggiAlbero(h), ['b', 'a']); assert.deepEqual(G.leggiMercenario(h).a, ['a', 'testo a']);
 }
 // pulsante di Mobalytics nei preferiti: si aggiunge una volta e non tocca gli altri
 { const B = await import('./mobalytics.mjs'), u = B.pulsante(1, true); new Function(u.slice(11)); const x = B.conPulsante(null, 'Send', u); assert.equal(x.roots.bookmark_bar.children[0].url, u); assert.equal(B.conPulsante(x, 'Send', u), null);

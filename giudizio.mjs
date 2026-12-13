@@ -85,6 +85,18 @@ export const leggiEffetto = html => testoHtml(html.slice(html.indexOf('<h1'))).m
 // Righe di una pagina elenco: { '8721': {nome, icona, di} }. di = l'abilità a cui appartiene un potenziamento.
 export const leggiElenco = (html, tipo) => Object.fromEntries(html.split('<tr').map(r => [r.match(new RegExp(`data-${tipo}-id="(\\d+)"`))?.[1], r]).filter(([id]) => id)
   .map(([id, r]) => [id, { nome: testoHtml(r.match(/db-table__name[^>]*>([^<]+)</)?.[1] || ''), icona: (r.match(/mask-image:url\((\/assets\/img\/[\w/-]+\.webp)\)/) || r.match(/src="(\/assets\/img\/[\w/-]+\.webp)"/))?.[1] || '', di: r.match(/href="[^"#]*\/([\w-]+)#/)?.[1] || '' }]).filter(([, x]) => x.nome));
+// I nodi scritti in italiano nella pagina di un tabellone: { '9,9': {n nome, t testo} }. I dati per disegnarlo sono solo in inglese.
+export const leggiNodi = html => Object.fromEntries(html.split('<li class="pbd-node ').slice(1).flatMap(x => {
+  const celle = x.match(/data-cells="([^"]+)"/)?.[1], prendi = re => [...x.matchAll(re)].map(m => testoHtml(m[1]).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/ ?(\[[x+]\])/g, '$1').replace(/ ([.,;:])/g, '$1')); if (!celle) return [];
+  const n = prendi(/pbd-node__title">([\s\S]*?)<\/div>/g)[0] || '', righe = prendi(/<li><span class="gt ?">([\s\S]*?)<\/li>/g).map(r => r.replace(/^([^:]+): \+ ?([\d.]+%?(?:\[[x+]\])?)$/, '+$2 $1'));
+  const t = [...righe, ...prendi(/pbd-node__(?:desc|bonus)">([\s\S]*?)<\/p>/g), ...prendi(/pbd-node__req">([\s\S]*?)<\/p>/g)].join('\n');
+  return celle.split(/[ ;|]+/).map(c => [c, { n, t }]);
+}));
+// Le abilità nella pagina di un mercenario: { 'ground-slam': [nome, testo] }, per nome dell'immagine.
+export const leggiMercenario = html => Object.fromEntries([...html.matchAll(/<img src="[^"]*\/([\w-]+)\.webp" alt="" class="db-skill-item__icon"[\s\S]{0,200}?db-skill-item__name">([^<]+)<([\s\S]*?)(?=<div class="db-skill-item">|<\/section>|<h[23] |$)/g)].reverse()
+  .map(m => [m[1], [testoHtml(m[2]), testoHtml(m[3].match(/db-skill-item__desc">([\s\S]*?)<\/p>/)?.[1] || '')]]));
+// L'albero di un mercenario, in ordine: la sua abilità, 2 primarie, 4 passive, 4 secondarie, 8 passive. Solo lì ogni voce dice se è attiva.
+export const leggiAlbero = html => [...html.matchAll(/\/([\w-]+)\.webp" alt="" class="db-skill-item__icon"(?:(?!db-skill-item__icon)[\s\S])*?type-badge--(?:active|passive)/g)].map(m => m[1]);
 // Elenco di talismani e sigilli: { 'charm 239': {nome, set, icona} }
 export const leggiTalismani = html => Object.fromEntries([...html.matchAll(/data-(charm|seal)-id="(\d+)">\s*<img src="(\/assets\/img\/[\w/-]+\.webp)"[\s\S]{0,300}?db-table__name">([^<]+)<([\s\S]{0,700}?)<\/tr>/g)]
   .map(m => [`${m[1]} ${m[2]}`, { nome: testoHtml(m[4]), set: testoHtml(m[5].match(/data-charm-set-id="\d+"[^>]*>([^<]+)/)?.[1] || ''), icona: m[3] }]));

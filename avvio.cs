@@ -14,7 +14,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("D4 Tracker")]
 [assembly: AssemblyProduct("D4 Tracker")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 static class Avvio {
   static Stream Pacchetto() { return Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip"); }

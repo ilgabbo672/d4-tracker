@@ -100,6 +100,8 @@ const [pi] = L.leggiPezzi(ita); pi.righe = I.traduciRighe(pi.righe, { 'catene de
 assert.deepEqual([pi.nome, pi.tipo, pi.potere, G.robustezzaGioco(pi)], ['Scisma di Ae\'grom', 'Torso', 900, 3.5]);
 assert.deepEqual(G.valori(pi.righe), { Armor: { v: 2805, u: '' }, 'Maximum Life': { v: 1450, u: '' }, 'x Vulnerable Damage': { v: 27, u: 'x' }, 'to Umbral Chains': { v: 3, u: '' }, 'Cooldown Reduction': { v: 8, u: '%' } });
 assert.deepEqual(L.leggiStat(I.traduciSchermata(f([r(1200, 300, 'Armatura e resistenze'), r(1200, 400, 'Robustezza'), r(1550, 402, '104.824'), r(1200, 500, 'Resistenza a Ombra 681'), r(1200, 550, 'Resistenza a Fuoco'), r(1550, 550, '1.301')]))), { robustezza: 104824, fuoco: 1301, ombra: 681 });
+assert.equal(I.nodoItaliano('+3.0% Healing Received\nAnother +15.0% Damage to Elites if requirements met:\n+10% Damage\n+5 Willpower'), '+3.0% Cure ricevute\nAltri +15.0% Danni agli élite con il requisito:\n+10% Danni\n+5 Volontà');
+assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità Occult, +7.0%[x] Danni abilità Occult, Capture Damage');
 assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità Occult, Resistenza a tutti gli elementi');
 assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
 assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');

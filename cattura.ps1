@@ -1,19 +1,47 @@
 ﻿# Legge solo l'immagine della finestra di Diablo IV. Nessun input, nessun accesso a memoria o file del gioco.
 # Ogni riga su stdin produce una riga JSON su stdout: 'leggi' = solo testo, 'foto <percorso>[|da|a]' = salva anche l'immagine, tutta o solo la fascia verticale da-a (0-1).
 $ErrorActionPreference = 'Stop'
+[Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'BelowNormal'   # il gioco ha sempre la precedenza
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Add-Type -AssemblyName System.Drawing, System.Runtime.WindowsRuntime
-Add-Type @'
-using System; using System.Runtime.InteropServices;
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Runtime.InteropServices; using System.Drawing; using System.Drawing.Imaging; using System.Collections.Generic;
 public static class Win {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out P p);
   [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref P p);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
+  // Tabellone Paragon aperto: quanto è chiaro ogni nodo e quanto rosso ha attorno. "" = la linguetta Paragon non è quella rossa.
+  public static string Celle(Bitmap b) {
+    int W = b.Width, H = b.Height; double k = H / 1440.0, p = 84.65 * k; if (W < 900 * k) return "";
+    foreach (double d in new[] { 435.0, 346.0 }) { Color c = b.GetPixel((int)(W - d * k), (int)(148 * k)); if (c.R < 45 || c.G > 25 || c.B > 25) return ""; }
+    int X0 = (int)(W - 898 * k), Y0 = (int)(315 * k), L = (int)(868 * k), A = (int)(820 * k);
+    BitmapData z = b.LockBits(new Rectangle(X0, Y0, L, A), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+    byte[] q = new byte[z.Stride * A]; Marshal.Copy(z.Scan0, q, 0, q.Length); int passo = z.Stride; b.UnlockBits(z);
+    Func<double, double, int> o = (x, y) => Math.Max(0, Math.Min(A - 1, (int)y)) * passo + Math.Max(0, Math.Min(L - 1, (int)x)) * 4;
+    Func<double, double, double> luce = (x, y) => { int i = o(x, y); return (q[i] + q[i + 1] + q[i + 2]) / 3.0; };
+    // il tabellone si può trascinare: si cerca la griglia dove i centri sono chiari e gli angoli tra i nodi scuri. Da aperto il nodo scelto è al centro.
+    double cx = W - 464.5 * k - X0, cy = 720 * k - Y0, fx = 0, fy = 0, meglio = -1, g = 30 * k;
+    for (int giro = 0; giro < 2; giro++) { double s = giro == 0 ? 6 * k : 1.5 * k, r = giro == 0 ? p / 2 : 6 * k, bx = fx, by = fy;
+      for (double dx = -r; dx <= r; dx += s) for (double dy = -r; dy <= r; dy += s) { double v = 0;
+        for (double x = (cx + bx + dx) % p + p; x < L - p / 2; x += p) for (double y = (cy + by + dy) % p + p; y < A - p / 2; y += p) {
+          double n = 0, m = 0; for (int a = 0; a < 12; a++) { double u = Math.Cos(a * Math.PI / 6), w = Math.Sin(a * Math.PI / 6); n += luce(x + g * u, y + g * w) + luce(x + 12 * k * u, y + 12 * k * w); m += 2 * luce(x + 39 * k * u, y + 39 * k * w); }
+          v += Math.Abs(n - m); }
+        if (v > meglio) { meglio = v; fx = bx + dx; fy = by + dy; } } }
+    cx += fx; cy += fy; var t = new System.Text.StringBuilder();
+    t.Append((int)(cx + X0)).Append(',').Append((int)(cy + Y0)).Append('|');
+    for (int j = -6; j <= 6; j++) for (int i = -6; i <= 6; i++) { double x = cx + i * p, y = cy + j * p; if (x < 24 * k || x > L - 24 * k || y < 30 * k || y > A - 36 * k) continue;
+      var m = new List<double>(); double a = 0;
+      foreach (int r in new[] { 4, 9, 14, 19 }) for (int n = 0; n < 16; n++) m.Add(luce(x + r * k * Math.Cos(n * Math.PI / 8), y + r * k * Math.Sin(n * Math.PI / 8)));
+      foreach (int r in new[] { 31, 33, 35 }) for (int n = 0; n < 24; n++) { int c = o(x + r * k * Math.Cos(n * Math.PI / 12), y + r * k * Math.Sin(n * Math.PI / 12)); a += Math.Max(0, q[c + 2] - Math.Max(q[c], q[c + 1])); }
+      m.Sort(); t.Append(i).Append(',').Append(j).Append(',').Append((int)m[58]).Append(',').Append((int)(a / 72)).Append(';'); }
+    return t.ToString();
+  }
 }
 '@
 [void][Win]::SetProcessDPIAware()
@@ -78,7 +106,7 @@ function Read-Frame([string]$Png, [bool]$Pista) {
         elseif (-not $sue) { $q }
       }) + $bis
     }
-    $extra = @{}
+    $extra = @{}; $celle = [Win]::Celle($bmp); if ($celle) { $extra.celle = $celle }
     if ($Pista) {   # angolo in alto a destra (zona, tempo, obiettivi) ingrandito, e quanto è piena la barra dell'esperienza
       $zona = New-Object System.Drawing.Rectangle ($r.Rt - [int](0.36 * $r.B)), 0, ([int](0.36 * $r.B)), ([int](0.62 * $r.B))
       $grande = New-Object System.Drawing.Bitmap ($zona.Width * 2), ($zona.Height * 2)
@@ -91,7 +119,7 @@ function Read-Frame([string]$Png, [bool]$Pista) {
       foreach ($i in 0..99) { $c = $bmp.GetPixel([int]($r.Rt / 2 + (-0.158 + 0.33 * $i / 100) * $r.B), [int](0.8847 * $r.B)); if ($c.R + $c.G + $c.B -lt 105) { break }; $piena = $i + 1 }
       $extra.barra = $piena
     }
-    return $extra + @{ stato = 'ok'; mx = $m.X; my = $m.Y; larghezza = $r.Rt; altezza = $r.B; righe = $righe }
+    return $extra + @{ stato = 'ok'; davanti = ([Win]::GetForegroundWindow() -eq $h); mx = $m.X; my = $m.Y; larghezza = $r.Rt; altezza = $r.B; righe = $righe }
   } finally { $bmp.Dispose() }
 }
 while ($null -ne ($cmd = [Console]::In.ReadLine())) {

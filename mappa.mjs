@@ -5,7 +5,8 @@ const ALTRI = { beastinice: 'beastintheice', reapercouncil: 'reapersreborn', har
 // I boss che non hanno un ingresso sulla mappa: si aprono con un oggetto.
 export const SENZA_INGRESSO = { Bartuc: ['Non ha un ingresso fisso. Apri le Orde infernali con una Infernal Hordes Compass: Bartuc è alla fine.', 'No fixed entrance. Open the Infernal Hordes with an Infernal Hordes Compass: Bartuc is at the end.'],
   Astaroth: ['Non ha un ingresso fisso. Apri un Dungeon da Incubo con un Escalation Sigil: Astaroth è alla fine.', 'No fixed entrance. Open a Nightmare Dungeon with an Escalation Sigil: Astaroth is at the end.'] };
-SENZA_INGRESSO.Belial = ['La mappa che uso non segna il suo ingresso. Per aprire il suo forziere serve una Superior Lair Key.', 'The map I use doesn\'t show his entrance. Opening his hoard takes a Superior Lair Key.'];
+// La mappa di D4Guides non lo segna. shortcut: posto messo a mano appena a ovest di Tarsarak, da togliere quando il sito lo aggiunge.
+export const conBelial = punti => !punti.length || punti.some(p => p.boss === 'Belial') ? punti : [...punti, { id: 900001, k: 'boss', nome: 'Palace of the Deceiver', nomi: ['Palace of the Deceiver'], u: 0.6455, v: 0.5125, area: 'Amber Sands, approximate spot', areaIt: 'Amber Sands, punto approssimato', boss: 'Belial', regione: 'Kehjistan', chiave: 'Superior Lair Key' }];
 const TIPI = { boss: 5, worldboss: 4, dungeon: 3, special: 3, quest: 2, stronghold: 2, waypoint: 2, cellar: 1 };
 export function daMondo(en, it) { // en, it: la stessa mappa nelle due lingue, unite dal numero del segnaposto
   const ita = new Map((it?.markers || []).map(m => [m.i, m])), punti = (en.markers || []).filter(m => TIPI[m.k] && m.name && Number.isFinite(m.u) && Number.isFinite(m.v)).map(m => ({
@@ -61,7 +62,11 @@ export function aggancia(righe, nomi, H) {
     const errore = [...dentro.values()].reduce((n, [e]) => n + e, 0) / (dentro.size || 1);
     if (!meglio || dentro.size > meglio.quanti || (dentro.size === meglio.quanti && errore < meglio.errore)) meglio = { quanti: dentro.size, errore, usati: [...dentro.values()].map(([, c]) => c) };
   }
-  if (!meglio || meglio.quanti < 3) return null; // due nomi soli combaciano sempre: ne servono almeno tre
+  if (!meglio || meglio.quanti < 2) return null;
+  if (meglio.quanti === 2) { // due nomi soli bastano se sono lunghi, unici, lontani tra loro e quasi perfettamente in linea
+    const [a, b] = meglio.usati;
+    if (meglio.errore > 0.01 * H || Math.hypot(a.x - b.x, a.y - b.y) < 0.25 * H || [a, b].some(c => c.k.length < 6 || nomi.get(c.k).length > 1)) return null;
+  }
   const u = meglio.usati, m = f => u.reduce((n, c) => n + f(c), 0) / u.length, mu = m(c => c.e.u), mv = m(c => c.e.v), mx = m(c => c.x), my = m(c => c.y); // minimi quadrati su tutti quelli che combaciano
   const s = m(c => (c.e.u - mu) * (c.x - mx) + (c.e.v - mv) * (c.y - my)) / m(c => (c.e.u - mu) ** 2 + (c.e.v - mv) ** 2);
   return { s, tx: mx - mu * s, ty: my - mv * s, quanti: meglio.quanti };

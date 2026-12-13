@@ -4,6 +4,7 @@ import * as G from './giudizio.mjs';
 import * as E from './eventi.mjs';
 import * as I from './italiano.mjs';
 import * as C from './corse.mjs';
+import * as P from './paragon.mjs';
 import * as M from './mappa.mjs';
 import * as W from './wiki.mjs';
 
@@ -76,6 +77,15 @@ assert.deepEqual(G.valori(['x37% Critical Strike Damage', 'Multiplier [26 - 50]%
 const vuole = { nome: 'Endgame', pezzi: [{ slot: 'Torso', nome: 'Aspect of X', unico: false, statistiche: ['Maximum Life', 'Willpower', 'Armor', 'Resistance to All Elements'], prioritarie: ['Maximum Life'] }, { slot: 'Elmo', nome: 'Rictus of Terror', unico: true, statistiche: ['Maximum Life'] }] };
 const nuovo = { tipo: 'Torso', nome: 'CUIRASS', righe: ['CUIRASS', '900 Item Power', '2,805 Armor (', '-25.9%', 'Toughness)', '+117 Willpower +[100- 121]', '+230 Life Regeneration', '+2,361 Armor [1,963 - 2,500]'] };
 const voto = (p, q = [tuo]) => G.giudica(p, q, [vuole], vuole, 'en')?.voto;
+// rari e leggendari con poche statistiche utili: sempre scarto, anche senza sapere cosa indossi o se toglie un pezzo di set
+const raro = { tipo: 'Torso', nome: 'WEAPON HATE', righe: ['WEAPON HATE', 'Rare Chest Armor', '850 Item Power', '2,231 Armor (', 'Toughness)', '+14.6% Healing Received [11.0 -', '15.0]%', '+2,268 Poison Resistance [1,800 -', '2,274]'] };
+assert.deepEqual([voto(raro), voto(raro, []), voto(raro, [{ ...tuo, righe: [...tuo.righe, '+1 Set count to Chains of Horazon.'] }])], ['scarta', 'scarta', 'scarta']);
+const buono = { tipo: 'Torso', nome: 'PLATE', righe: ['PLATE', 'Legendary Chest Armor', '900 Item Power', '2,805 Armor', '+121 Willpower', '+2,900 Maximum Life', '+900 Resistance to All Elements'] };
+assert.deepEqual([voto(buono), voto(buono, [{ ...tuo, righe: [...tuo.righe, '+1 Set count to Chains of Horazon.'] }])], ['prova', 'guarda']);
+// lo stesso Mitico letto due volte, una con il titolo storto: resta Mitico e resta lo stesso pezzo
+const spada = t => ({ tipo: 'Arma', potere: 900, nome: 'DOOMBRINGER', righe: ['DOOMBRINGER', t, 'Sword', '900 Item Power', '+157 Weapon Damage [94 - 157]', '+632 Life On Hit [526 - 632]', '15.0% Maximum Life'] });
+assert.ok(L.eMitico(spada('Ancestral\'Mythic Unique')) && L.simili(spada('Ancestral\'Mythic Unique'), spada('Ancestral Mythic Unique')) && L.riletto(spada('Ance Unique'), spada('Ancestral Mythic Unique')));
+assert.equal(L.riletto(due[0], due[1]), false);
 assert.equal(G.robustezzaGioco(nuovo), -25.9);
 assert.equal(voto(nuovo), 'scarta');
 assert.equal(voto({ ...tuo, dove: null }), undefined); // è quello che indossi
@@ -160,15 +170,41 @@ const bane = { righe: ['ARMOR *', '900 Item Power', '2,805 Armor', '+111 Willpow
 assert.deepEqual(['Maximum Life', 'Willpower', 'Resistance to All Elements', 'Armor'].map(n => L.superiore(bane, n)), [false, false, true, null]);
 assert.equal(L.superiore({ righe: ['900 Item Power', '+151 Willpower', '+80 Maximum Life'] }, 'Willpower'), null);
 assert.equal(L.superiore({ righe: bane.righe.map(r => r.replace(' [1,226 - 1,450]', '')) }, 'Maximum Life'), null); // intervallo perso dalla lettura
+// scritte vere dentro una Fossa 100: "Pit 1" e "Pit Depth 2" sono il piano, il grado sta tra parentesi
+const f100 = (...t) => C.leggiPista(hud(...t), 1440, luoghi), dentroFossa = ['Torment IX', 'Artificer\'s Pit (Tier 100)', 'Speed Mastery: Complete in time to spawn', 'an Awakened Glyphstone', '13:04'];
+assert.deepEqual([f100('Pit 1 TAB 8:44 AM', ...dentroFossa), f100('PitDepth 2 TAB 8:52 AM', 'Artificer\'s Pit (Tier\' 100)')].map(x => [x.tipo, x.grado, x.piano]), [['fossa', 100, 1], ['fossa', 100, 2]]);
+assert.deepEqual([f100('Pit 1 TAB 8:44 AM', 'Survival Mastery Failed')].map(x => [x.tipo, x.grado, x.morto]), [['fossa', undefined, true]]);
+const m100 = {}; for (const [i, g] of [100, 100, 1, 100, 10].entries()) C.aggiornaCorsa(m100, { tipo: 'fossa', nome: '', grado: g, piano: i > 2 ? 2 : 1 }, i * 1000, {}); assert.deepEqual([m100.corsa.grado, m100.corsa.piani[2]], [100, 2000]);
+const inGioco = (...righe) => C.fossaFinita({ larghezza: 2560, altezza: 1440, righe }); assert.deepEqual([inGioco({ t: 'an Awakened Glyphstone', x: 2200, w: 300 }), inGioco({ t: 'Awakened Glyphstone', x: 1090, w: 270 }), inGioco({ t: 'Dungeon cleared', x: 2310, w: 180 })], [false, true, true]);
+assert.equal(C.leggiObelisco([{ t: 'Pit Level: 100 | Success Chance: 55%' }]), 100); assert.equal(C.leggiObelisco([{ t: 'Pit 1' }]), undefined);
+// ricerca delle build
+const schede = G.leggiSchede('<article class="build-card-ssr"><a href="/en/build/warlock-umbral-chains"><strong>Umbral Chains</strong><span class="build-card-ssr__meta"> — Warlock · Endgame · S-Tier · by Chrix </span></a></article>');
+assert.deepEqual(schede, [{ via: 'warlock-umbral-chains', nome: 'Umbral Chains', classe: 'Warlock', tipo: 'Endgame', grado: 'S-Tier', di: 'Chrix' }]);
+const mp = G.dallaMappa('<loc>https://x/en/build/warlock-doom-shadow-by-sayra2990</loc><loc>https://x/en/build/druid-pulverize-leveling</loc>'); assert.deepEqual(mp.map(b => [b.nome, b.classe, b.tipo, b.di]), [['Doom Shadow', 'Warlock', '', 'sayra2990'], ['Pulverize', 'Druid', 'Leveling', '']]);
+assert.deepEqual(G.cercaBuild([...mp, ...schede], 'warlock').map(b => b.via), ['warlock-umbral-chains', 'warlock-doom-shadow-by-sayra2990']);
+// revisione di una Fossa
+const riv = (c, d = {}) => C.revisione(c, d, 'en').map(x => [x.s, x.t]);
+assert.deepEqual(riv({ grado: 100, vinta: 420e3, piani: { 1: 0, 2: 300e3 } }), [[true, 'Cleared in 7:00'], [true, 'You never died'], [false, 'Floor 1 took 5:00 of 7:00'], [true, 'Your damage is enough up to about Pit 104']]);
+assert.deepEqual(riv({ grado: 100, restano: 3, morto: true }).map(x => x[0]), [false, false, null]);
+assert.match(C.revisione({ grado: 100, morto: true }, { robustezza: 5e6, mia: 188560 }, 'en')[1].d, /188,560: 5,000,000/);
+// Paragon: ordine sempre collegato, e tabellone riconosciuto dalle celle anche girato
+const griglia = [...Array(441).keys()].map(i => ({ r: Math.floor(i / 21), c: i % 21 })).filter(n => Math.abs(Math.sin(n.r * 12.9898 + n.c * 78.233) * 43758.5) % 1 > 0.4 || n.c === 10).map(n => ({ ...n, k: n.r === 20 && n.c === 10 ? 'start' : n.r === 12 && n.c === 10 ? 'glyph_socket' : 'normal', t: '+5' }));
+const tb = [{ id: 1, nome: 'Uno', padre: null, uscita: '', rotazione: 0, nodi: griglia.filter(n => n.c === 10 && n.r > 8).map(n => `${n.r},${n.c}`) }], ord = P.ordine(P.caselle(tb, { 1: griglia }), ['0:19,10']);
+assert.deepEqual([ord.length, ord[0].id, ord[0].f, ord[0].verso.k, ord[6].id], [10, '0:18,10', '↑', 'glyph_socket', '0:12,10']);
+const mappa90 = new Map(griglia.map(n => [`${20 - n.r},${n.c}`, n])), finestra = []; for (let a = -5; a < 5; a++) for (let b = -4; b < 5; b++) { const n = mappa90.get(`${10 + a},${8 + b}`); finestra.push([a, b, !n ? 15 : n.c === 10 ? 175 : 95, n?.c === 10 ? 48 : 3]); }
+const ric = P.riconosci(finestra, tb, { 1: griglia }); assert.deepEqual([ric.giro, ric.X, ric.Y, ric.presi.every(x => x.endsWith(',10')), P.daCentro(ric, 10, 8)], [90, 10, 8, true, [0, 0]]);
+assert.equal(P.giraFreccia('↑', 0, 90), '→'); assert.equal(P.giraFreccia('↑', 90, 0), '←');
+assert.equal(P.riconosci(finestra.map(([a, b, , r]) => [a, b, 60, r]), tb, { 1: griglia }), null);
 // glifi di questa corsa e grado scritto accanto al nome
 const tab = [{ glifo: 'A', livello: 100 }, { glifo: 'B', livello: 100 }];
 assert.deepEqual(C.questaCorsa(tab, { A: 23, B: 41 }, 78, 4).map(x => [x.nome, x.volte, x.da]), [['A', 4, 23]]);
 assert.deepEqual(C.questaCorsa(tab, {}, 78, 4), []);
 assert.equal(C.leggiObelisco([{ t: 'The Pit - Tier 78' }]), 78); assert.equal(C.leggiObelisco([{ t: 'Reach the Pit 20 times' }]), undefined);
-// mappa: tre nomi bastano per sapere dove cade un quarto punto; due no
+// mappa: tre nomi bastano per sapere dove cade un quarto punto; due solo se sono in linea
 const nomi = { Kyovashad: [0.80369, 0.39687], Cerrigar: [0.74634, 0.28087], Zarbinzet: [0.69657, 0.55739] }, et = M.preparaEtichette(Object.entries(nomi).map(([n, [u, v]]) => ({ nomi: [n], u, v }))), S_ = 4000;
 const scritte = Object.entries(nomi).map(([t, [u, v]]) => ({ t, w: 100, h: 20, x: u * S_ - 2000 - 50, y: v * S_ - 900 - 10 }));
-const vista = M.aggancia(scritte, et, 1440); assert.ok(Math.abs(vista.s - S_) < 1 && Math.abs(vista.tx + 2000) < 1); assert.equal(M.aggancia(scritte.slice(0, 2), et, 1440), null);
+const vista = M.aggancia(scritte, et, 1440); assert.ok(Math.abs(vista.s - S_) < 1 && Math.abs(vista.tx + 2000) < 1); assert.ok(Math.abs(M.aggancia(scritte.slice(0, 2), et, 1440).s - S_) < 1); assert.equal(M.aggancia([scritte[0], { ...scritte[1], y: scritte[1].y + 150 }], et, 1440), null); assert.equal(M.aggancia(scritte.slice(0, 1), et, 1440), null);
+assert.equal(M.trovaPunto('Belial', M.conBelial([{ id: 1, k: 'boss', nome: 'X', nomi: ['X'], boss: 'Duriel', u: 0, v: 0 }])).nome, 'Palace of the Deceiver');
 assert.equal(M.segna(vista, { u: 0.1, v: 0.4 }, 2560, 1440).fuori, true); assert.equal(M.verso({ u: 0, v: 0 }, { u: 1, v: 1 })[2], 'south-east');
 // wiki: la domanda in italiano trova la voce inglese
 const ind = W.indice([{ t: 'Upgrade to Mythic', k: 'cube', x: 'Ancestral Unique Item 5x Resplendent Spark' }, { t: 'Varshan', k: 'boss', x: 'lair boss' }]);

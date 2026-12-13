@@ -1,5 +1,5 @@
 // Funzioni pure: tieni o scarta, confronto tra due pezzi, cosa andare a cercare, sessioni di gioco.
-import { SLOT, parole, vicine, somiglia, chiave, simili, confronta, affissoPresente, tipoSchermata, haAspetto, eMitico, stessoSet, proprie, superiore } from './logica.mjs';
+import { SLOT, parole, vicine, somiglia, chiave, simili, confronta, affissoPresente, tipoSchermata, haAspetto, eMitico, eComune, stessoSet, proprie, superiore } from './logica.mjs';
 
 const tipoDi = slot => slot.replace(/ \d$/, '');
 const BASE = ['Willpower', 'Strength', 'Intelligence', 'Dexterity'];
@@ -54,10 +54,7 @@ export function differenze(nuovo, mio, v, lingua = 'it') {
 }
 // La variazione di Robustezza che il gioco stesso scrive nel riquadro, rispetto a quello che avevi addosso in quel momento.
 export const robustezzaGioco = p => { const m = p.righe.join(' ').match(/([+-]\s?\d+(?:\.\d+)?)%\s*Toughness/i); return m ? parseFloat(m[1].replace(/\s/, '')) : null; };
-function setDi(p) { // riga "Chains of Horazon:" dopo "Item Power"; il titolo, che sta sopra, non conta
-  const i = p.righe.findIndex(r => /item\s*p.?wer/i.test(r));
-  return p.righe.slice(i + 1).map(r => r.match(/^((?:[A-Z][\w'’]+ )+(?:of|di) (?:the )?[A-Z][\w'’]+):$/)?.[1]).filter(Boolean);
-}
+const setDi = p => [...p.righe.join(' ').matchAll(/\+1 Set count to ([\w'’ ]+?)\./gi)].map(m => m[1]); // "Chains of Horazon:" seguito da un numero è solo un bonus, non un pezzo del set
 
 // "Come dovrebbe essere" il pezzo sotto il mouse secondo la build. s: true c'è, false manca, null da controllare a occhio.
 export function scheda(p, confronto, lingua = 'it') {
@@ -109,13 +106,16 @@ export function giudica(p, pezzi, varianti, attiva, lingua = 'it') {
   if (unico && !gemelli.length) return esito('tieni', t('La tua build vuole questo unico.', 'Your build wants this unique.'));
   const altra = !unico && varianti.find(x => x !== attiva && x.pezzi.some(y => tipoDi(y.slot) === p.tipo && e(p, y)));
   if (altra && !pezzi.some(q => q.tipo === p.tipo && !simili(p, q) && altra.pezzi.some(y => e(p, y) && e(q, y)))) return esito('tieni', t(`Lo vuole la variante ${altra.nome}.`, `The ${altra.nome} variant wants it.`));
+  // pochi bonus utili: da buttare, qualunque cosa tu indossi. Un raro serve solo come base per un aspetto, quindi deve essere quasi perfetto
+  const vals = valori(p.righe), leggibile = Object.keys(vals).length > 1, stat = v.statistiche || [], utili = stat.filter(n => { const w = voluta(n); return w ? cerca(vals, w) : affissoPresente(p, n); }).length, comune = eComune(p);
+  if (!unico && stat.length > 2 && (comune ? utili < 3 : leggibile && utili < 2)) return esito('scarta', t(`Ha ${utili} delle ${stat.length} statistiche che vuole la tua build.`, `It has ${utili} of the ${stat.length} stats your build wants.`));
   if (!mio) return esito('guarda', t('Non ho ancora letto quello che indossi in questo slot.', 'I haven\'t read what you\'re wearing in this slot yet.'));
-  if (Object.keys(valori(p.righe)).length < 2) return esito('guarda', t('Non riesco a leggere bene i valori.', 'I can\'t read its stats clearly.'));
+  if (!leggibile) return esito('guarda', t('Non riesco a leggere bene i valori.', 'I can\'t read its stats clearly.'));
   if (!liberi.length) return esito('scarta', t(`Toglieresti ${nome(mio)}, che serve alla build.`, `You'd remove ${nome(mio)}, which your build needs.`));
-  const persi = setDi(mio).filter(x => !setDi(p).some(y => somiglia(y, x)));
-  if (persi.length) return esito('guarda', t(`Perderesti un pezzo di ${persi[0]}.`, `You'd lose a piece of ${persi[0]}.`));
   const s = contro[0] + Math.max(-1.5, Math.min(1.5, (rob || 0) / 20));
   if (s < -0.5) return esito('scarta', t(`Peggio di ${nome(mio)} per la tua build.`, `Worse than ${nome(mio)} for your build.`));
+  const persi = setDi(mio).filter(x => !setDi(p).some(y => somiglia(y, x)));
+  if (persi.length) return esito('guarda', t(`Perderesti un pezzo di ${persi[0]}.`, `You'd lose a piece of ${persi[0]}.`));
   if (s > 0.5 && !(rob <= -10)) return esito('prova', t(`Meglio di ${nome(mio)} per la tua build. Metti in conto aspetto, tempre e gemme.`, `Better than ${nome(mio)} for your build. Allow for aspect, tempers and gems.`));
   return esito('guarda', t(`Quasi pari a ${nome(mio)}.`, `Close to ${nome(mio)}.`));
 }
@@ -158,4 +158,20 @@ export function aggiornaSessione(sessioni, ora, dati, nuovi = 0) { // mezz'ora s
   u.fine = ora; u.dopo = { ...dati }; u.nuovi += nuovi;
   for (const k in dati) u.prima[k] ??= dati[k];
   return u;
+}
+
+// ---------- Ricerca delle build ----------
+// Schede di una pagina elenco di D4Guides.
+export const leggiSchede = html => html.split('<article class="build-card-ssr"').slice(1).map(a => {
+  const via = a.match(/href="\/en\/build\/([a-z0-9-]+)"/)?.[1], [classe, tipo, ...resto] = testoHtml(a.match(/build-card-ssr__meta">([\s\S]*?)<\/span>/)?.[1] || '').replace(/^—\s*/, '').split(/\s*·\s*/);
+  return via && { via, nome: testoHtml(a.match(/<strong>([\s\S]*?)<\/strong>/)?.[1] || ''), classe, tipo: tipo || '', grado: resto.find(x => /-Tier$/i.test(x)) || '', di: resto.find(x => /^by /i.test(x))?.slice(3) || '' };
+}).filter(Boolean);
+// Le build che le pagine non mostrano: il nome si ricava dall'indirizzo.
+export const dallaMappa = xml => [...new Set([...xml.matchAll(/<loc>[^<]*\/en\/build\/([a-z0-9-]+)<\/loc>/g)].map(m => m[1]))].map(via => {
+  const [, classe, r] = via.match(/^([a-z]+)-(.+)$/) || [, '', via], su = x => x.replace(/(^|-)([a-z])/g, (_, a, b) => (a && ' ') + b.toUpperCase()), [nome, di = ''] = r.split('-by-'), liv = /-leveling/.test(nome);
+  return { via, nome: su(nome.replace(/-leveling/, '').replace(/-(season-\d+)$/, '-$1')), classe: su(classe), tipo: liv ? 'Leveling' : '', grado: '', di };
+});
+export function cercaBuild(tutte, q) {
+  const parole = q.toLowerCase().split(/\s+/).filter(Boolean), ordineG = g => 'SABCD'.indexOf(g[0] || 'Z') >>> 0;
+  return tutte.filter(b => { const t = `${b.nome} ${b.classe} ${b.tipo} ${b.grado} ${b.di}`.toLowerCase(); return parole.every(p => t.includes(p)); }).sort((a, b) => ordineG(a.grado) - ordineG(b.grado)).slice(0, 200);
 }

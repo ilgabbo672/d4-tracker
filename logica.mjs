@@ -63,7 +63,10 @@ function dentro(a, b) {
 // Potere, armatura di base, intervalli [a - b] e Robustezza non distinguono due pezzi dello stesso tipo: contano solo i valori usciti.
 const tiri = righe => new Set(righe.filter(r => !/item\s*p.?wer|^\d[\d.,]* (armor|all resist)|^[+-]?[\d.]+%$|^[\d.,]+\]/i.test(r)).flatMap(r => parole(r.replace(/\[[^\]]*\]?|\([^)]*\)?/g, ' ')).filter(t => /\d/.test(t))));
 const intestazione = (p, re) => p.righe.slice(0, Math.max(0, p.righe.findIndex(r => /[il1]tem\s*p.?wer/i.test(r)))).some(r => re.test(r));
-export const eMitico = p => intestazione(p, /^\W*(ancestral |horadric )*m.th[il1]c\b/i); // la riga del tipo: "Mythic Unique Helm"
+export const eMitico = p => !!p.mitico || intestazione(p, /^\W*((ancestral|horadric)\W*)*m.{1,2}h[il1]c\b/i); // la riga del tipo: "Mythic Unique Helm", anche letta "Ancestral'Mythic"
+export const eComune = p => intestazione(p, /^\W*((ancestral|horadric)\W*)*(common|magic|rare)\b/i);
+// Lo stesso riquadro riletto mentre il mouse è fermo: qui il titolo può essere letto male, quindi contano testo e numeri.
+export const riletto = (a, b) => a.tipo === b.tipo && !(a.potere && b.potere && a.potere !== b.potere) && dentro(new Set(parole(a.righe.join(' ')).filter(t => !/\d/.test(t))), new Set(parole(b.righe.join(' ')).filter(t => !/\d/.test(t)))) > 0.6 && dentro(tiri(a.righe), tiri(b.righe)) > 0.6;
 export function simili(a, b) {
   if (a.tipo !== b.tipo || eMitico(a) !== eMitico(b) || (a.potere && b.potere && a.potere !== b.potere)) return false;
   const nomi = x => new Set(parole(x.join(' ')).filter(t => !/\d/.test(t))), p = proprie(a), q = proprie(b);
@@ -122,7 +125,8 @@ export function nomePulito(p, noti) {
   return (p.nome.replace(/\bscroll (up|down)\b/gi, '').match(/[\p{L}'’-]{2,}/gu) || [p.tipo]).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 }
 // Che pannello è aperto, per salvarne un'immagine senza chiedere niente al giocatore.
-export function tipoSchermata({ righe = [], larghezza: W, altezza: H }) {
+export function tipoSchermata({ righe = [], larghezza: W, altezza: H, celle }) {
+  if (celle) return 'paragon'; // la linguetta Paragon è quella accesa
   const vede = re => righe.some(r => re.test(r.t));
   if (righe.some(r => /^\W*stash?\W*$/i.test(r.t) && r.x < 0.35 * W && r.y < 0.15 * H)) return 'cassa';
   if (vede(/stats & materials/i)) return 'personaggio';
@@ -258,20 +262,22 @@ export function consigli(confronto, s = {}, lingua = 'it') {
 const icona = x => /^\/assets\/img\/[\w/-]+\.webp$/.test(x || '') ? x : '';
 const mercenari = m => !m ? null : { primo: m.primary?.mercName ? { nome: m.primary.mercName, abilita: (m.primary.skillOrder || []).map(a => ({ nome: a.name, icona: icona(a.icon) })) } : null,
   rinforzo: m.reinforcement?.mercName ? { nome: m.reinforcement.mercName, abilita: m.reinforcement.skillName || '', icona: icona(m.reinforcement.skillIconPath), testo: m.reinforcement.skillDesc || '', quando: m.reinforcement.opportunityName || '', iconaQuando: icona(m.reinforcement.opportunityIconPath) } : null };
+// Il sito manda un elenco con dei buchi come oggetto {0: a, 2: b}: qui torna un elenco, con i numeri al loro posto.
+const elenco = x => Array.isArray(x) ? x : Object.assign([], x);
 export function daD4Guides(d, talismani = {}, { abilita = {}, glifi = {}, tabelloni = {} } = {}) {
   const varianti = (d.variants?.length ? d.variants : [d]).map(v => ({
     nome: v.name || 'Principale',
     pezzi: Object.entries(v.gear_setup || {}).filter(([n]) => SLOT[n - 1]).map(([n, g]) => ({
-      slot: SLOT[n - 1], nome: g.itemName, unico: g.itemType === 'item', mitico: !!g.mythic, icona: /^\/assets\/img\/[\w/-]+\.webp$/.test(g.iconPath || '') ? g.iconPath : '', statistiche: (g.stats || []).map(s => s.text).filter(Boolean),
-      prioritarie: (g.stats || []).filter(s => s.ga).map(s => s.text), tempra: g.tempering?.text || '', horadric: g.horadric?.text || '', trasfigura: g.transfigureAspect?.text || g.transfigure?.text || '',
-      gemme: (g.gems || []).map(x => x?.gemName || x?.runeName).filter(Boolean) })),
-    paragon: (v.paragon_setup || []).map(b => `${b.boardName}: glifo ${b.glyphName || '-'} ${b.glyphLevel || ''}`),
-    abilita: [...new Set([...(v.skill_slots || []), ...Object.keys(v.skill_allocation || {}).map(Number)])].filter(i => abilita[i]).map(i => ({ ...abilita[i], gradi: v.skill_allocation?.[i] || 0, tasto: (v.skill_slots || []).indexOf(i) + 1 })),
-    tabelloni: (v.paragon_setup || []).map(b => ({ nome: b.boardName, icona: tabelloni[b.boardId]?.icona || '', id: b.boardId, padre: b.parentSlot ?? null, uscita: b.parentExitGate || '', rotazione: +b.rotation || 0, nodi: (b.allocatedNodes || []).filter(n => /^\d+,\d+$/.test(n)), glifo: b.glyphName || '', iconaGlifo: glifi[b.glyphId]?.icona || '', livello: +b.glyphLevel || 0 })),
-    charm: (v.talisman_setup?.charms || []).map((id, i) => talismani['charm ' + id] && { ...talismani['charm ' + id], statistiche: (v.talisman_setup.charm_affixes?.[i] || []).map(x => x.name) }).filter(Boolean),
+      slot: SLOT[n - 1], nome: g.itemName, unico: g.itemType === 'item', mitico: !!g.mythic, icona: /^\/assets\/img\/[\w/-]+\.webp$/.test(g.iconPath || '') ? g.iconPath : '', statistiche: elenco(g.stats).map(s => s.text).filter(Boolean),
+      prioritarie: elenco(g.stats).filter(s => s.ga).map(s => s.text), tempra: g.tempering?.text || '', horadric: g.horadric?.text || '', trasfigura: g.transfigureAspect?.text || g.transfigure?.text || '',
+      gemme: elenco(g.gems).map(x => x?.gemName || x?.runeName).filter(Boolean) })),
+    paragon: elenco(v.paragon_setup).filter(Boolean).map(b => `${b.boardName}: glifo ${b.glyphName || '-'} ${b.glyphLevel || ''}`),
+    abilita: [...new Set([...elenco(v.skill_slots), ...Object.keys(v.skill_allocation || {}).map(Number)])].filter(i => abilita[i]).map(i => ({ ...abilita[i], gradi: v.skill_allocation?.[i] || 0, tasto: elenco(v.skill_slots).indexOf(i) + 1 })),
+    tabelloni: elenco(v.paragon_setup).filter(Boolean).map(b => ({ nome: b.boardName, icona: tabelloni[b.boardId]?.icona || '', id: b.boardId, padre: b.parentSlot ?? null, uscita: b.parentExitGate || '', rotazione: +b.rotation || 0, nodi: elenco(b.allocatedNodes).filter(n => /^\d+,\d+$/.test(n)), glifo: b.glyphName || '', iconaGlifo: glifi[b.glyphId]?.icona || '', livello: +b.glyphLevel || 0 })),
+    charm: elenco(v.talisman_setup?.charms).map((id, i) => talismani['charm ' + id] && { ...talismani['charm ' + id], statistiche: elenco(v.talisman_setup.charm_affixes?.[i]).map(x => x.name) }).filter(Boolean),
     sigillo: talismani['seal ' + v.talisman_setup?.seal_id] || null,
-    talismani: (v.talisman_setup?.charm_affixes || []).map(a => (a || []).map(x => x.name).join(' + ')),
-    mercenari: mercenari(v.mercenaries_setup || d.mercenaries_setup), pregi: v.strengths_weaknesses?.en?.strengths || [], difetti: v.strengths_weaknesses?.en?.weaknesses || [],
+    talismani: elenco(v.talisman_setup?.charm_affixes).map(a => elenco(a).map(x => x.name).join(' + ')),
+    mercenari: mercenari(v.mercenaries_setup || d.mercenaries_setup), pregi: elenco(v.strengths_weaknesses?.en?.strengths), difetti: elenco(v.strengths_weaknesses?.en?.weaknesses),
     note: (v.guide_text_en || d.guide_text_en || '').replace(/@\[([^|\]]+)[^\]]*\]\([^)]*\)/g, '$1').slice(0, 20000) }));
   return { titolo: d.title, classe: d.class_name || '', varianti };
 }

@@ -279,6 +279,7 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
   const G = await import('./giudizio.mjs');
   assert.deepEqual(G.leggiNodi('<li class="pbd-node pbd-node--magic" data-cells="3,14 4,2"><div class="pbd-node__title">Prova</div><ul class="pbd-node__attrs"><li><span class="gt">Vita massima: +4,0%</li></ul></li>')['4,2'], { n: 'Prova', t: '+4.0% Vita massima' });
   const voce = (f, tipo) => `<div class="db-skill-item"><img src="/a/${f}.webp" alt="" class="db-skill-item__icon" loading="lazy"><h3 class="db-skill-item__name">${f}</h3>${tipo ? `<span class="type-badge type-badge--${tipo}">x</span>` : `<p class="db-skill-item__desc">testo ${f}</p>`}</div>`;
+  assert.deepEqual(G.leggiGlifo('<h2 class="db-section__title">Bonus</h2> <p class="db-section__text">For \u2060every 5, +1.0%.</p><h2 class="db-section__title">Additional Bonus</h2> <p class="db-section__text">You gain 17%[x] more.</p><dt>Required Attribute</dt> <dd>Willpower (40)</dd>'), { righe: ['For every 5, +1.0%.', 'You gain 17% more.'], serve: 'Willpower (40)' });
   const h = voce('a') + voce('b') + '<h2>Skill Tree</h2>' + voce('b', 'active') + voce('a', 'passive'); assert.deepEqual(G.leggiAlbero(h), ['b', 'a']); assert.deepEqual(G.leggiMercenario(h).a, ['a', 'testo a']);
 }
 // pulsante di Mobalytics nei preferiti: si aggiunge una volta e non tocca gli altri

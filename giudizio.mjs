@@ -85,6 +85,9 @@ export const leggiEffetto = html => testoHtml(html.slice(html.indexOf('<h1'))).m
 // Righe di una pagina elenco: { '8721': {nome, icona, di} }. di = l'abilità a cui appartiene un potenziamento.
 export const leggiElenco = (html, tipo) => Object.fromEntries(html.split('<tr').map(r => [r.match(new RegExp(`data-${tipo}-id="(\\d+)"`))?.[1], r]).filter(([id]) => id)
   .map(([id, r]) => [id, { nome: testoHtml(r.match(/db-table__name[^>]*>([^<]+)</)?.[1] || ''), icona: (r.match(/mask-image:url\((\/assets\/img\/[\w/-]+\.webp)\)/) || r.match(/src="(\/assets\/img\/[\w/-]+\.webp)"/))?.[1] || '', di: r.match(/href="[^"#]*\/([\w-]+)#/)?.[1] || '' }]).filter(([, x]) => x.nome));
+// La pagina di un glifo: i bonus nell'ordine in cui sono scritti e quanto serve nella portata per attivare il secondo ("Willpower (40)").
+export const leggiGlifo = html => ({ righe: [...html.matchAll(/db-section__title">[^<]*<\/h2>\s*<p class="db-section__text">([\s\S]*?)<\/p>/g)].map(m => testoHtml(m[1]).replace(/ ?(\[[x+]\])/g, '')), serve: testoHtml(html.match(/<dt>(?:Required Attribute|Caratteristica richiesta)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/)?.[1] || '') });
+export const pagineGlifi = html => Object.fromEntries(html.split('<tr').map(r => [testoHtml(r.match(/db-table__name[^>]*>([\s\S]*?)<\//)?.[1] || ''), r.match(/href="(\/en\/database\/glyphs\/[\w-]+)/)?.[1]]).filter(([n, u]) => n && u)); // due classi possono avere un glifo con lo stesso nome: conta la pagina
 // I nodi scritti in italiano nella pagina di un tabellone: { '9,9': {n nome, t testo} }. I dati per disegnarlo sono solo in inglese.
 export const leggiNodi = html => Object.fromEntries(html.split('<li class="pbd-node ').slice(1).flatMap(x => {
   const celle = x.match(/data-cells="([^"]+)"/)?.[1], prendi = re => [...x.matchAll(re)].map(m => testoHtml(m[1]).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/ ?(\[[x+]\])/g, '$1').replace(/ ([.,;:])/g, '$1')); if (!celle) return [];

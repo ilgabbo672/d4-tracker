@@ -398,6 +398,10 @@ async function aggiornaNodi() {
       const [en, it] = [G.leggiElenco(await sito('/en/database/glyphs' + q), 'glyph'), G.leggiElenco(await sito('/it/database/glifi' + q), 'glyph')];
       for (const id in en) if (it[id]) (nodi.nomi ??= {})[en[id].nome] = it[id].nome; nodi[glifi] = true;
     }
+    const mancano = [...new Set(b.varianti.flatMap(v => (v.tabelloni || []).map(t => t.glifo)).filter(n => n && !nodi[`gl ${b.classe} ${n}`]))], pagine = mancano.length ? G.pagineGlifi(await sito('/en/database/glyphs' + q).catch(() => '')) : {};
+    for (const n of mancano) if (pagine[n]) { // cosa fa ogni glifo della build
+      const h = await sito(pagine[n]).catch(() => ''), en = G.leggiGlifo(h); if (en.righe.length) nodi[`gl ${b.classe} ${n}`] = [en, italiana(h) ? G.leggiGlifo(await sito(italiana(h)).catch(() => '')) : null];
+    }
     for (const m of new Set(b.varianti.flatMap(v => [v.mercenari?.primo?.nome, v.mercenari?.rinforzo?.nome]).filter(Boolean))) {
       const chi = G.slug(m); await scaricaIcona({ nome: 'mercenario ' + m, icona: `/assets/img/mercenaries/${chi}.webp` }); 
       const h = nodi['m ' + chi] ? '' : await sito('/en/database/mercenaries/' + chi).catch(() => '');
@@ -577,7 +581,7 @@ const gradi = () => Object.assign({}, ...Object.values(S.fonti).map(x => x.gradi
 function righeIt(p) {
   if (S.lingua === 'en') return;
   if (p.it) return p.righe.slice(p.righe.findIndex(r => /Item Power/.test(r)) + 1).map(r => I.statistica(r, nodi.nomi) || r);
-  const r = O.affissi(p).map(a => [I.statistica(a.testo, nodi.nomi), a.sup]).filter(([t]) => t).map(([t, sup]) => t + (sup ? ' · Superiore' : '')), effetto = nodi['o ' + p.mostra]?.[1] || S.fonti[p.mostra]?.testi?.[1];
+  const r = O.affissi(p).map(a => [I.statistica(a.testo, nodi.nomi), a.sup]).filter(([t]) => t).map(([t, sup]) => t + (sup ? ' ★' : '')), effetto = nodi['o ' + p.mostra]?.[1] || S.fonti[p.mostra]?.testi?.[1];
   return r.length || effetto ? [...r, ...(effetto ? ['Effetto: ' + effetto] : [])] : ['Statistiche lette male: ripassaci sopra il mouse nel gioco.'];
 }
 function inInglese(p) {
@@ -1073,7 +1077,7 @@ const server = http.createServer(async (q, r) => {
       if (q.url === '/icona.ico') return fine(200, 'image/x-icon', fs.readFileSync(path.join(QUI, 'icona.ico')));
       if (q.url === '/guida') { const v = variante() || {}, it = S.lingua === 'it', due = t => (Array.isArray(t) ? it && t[1] || t[0] : t) || '', vi = it && v.it || {}; return json(200, { testo: vi.note ? nomiNelTesto(vi.note, v) : v.note || '', anima: (v.note || '').match(/^#{2,3} .*Soul Shard.*\n([\s\S]*?)(?=\n#{2,3} |$(?![\s\S]))/mi)?.[1] || '', alberi: vistaAlberi(v), albero: vistaAlbero(v), tradotta: !!v.it, url: buildAttiva()?.url || '', titoli: vi.titoli || {}, nomi: T(nomiBuild(v), {}), mercenari: vistaMercenari(v.mercenari), pregi: vi.pregi?.map(t => nomiNelTesto(t, v)) || v.pregi || [], difetti: vi.difetti?.map(t => nomiNelTesto(t, v)) || v.difetti || [],
         abilita: Object.fromEntries((v.abilita || []).map(a => { const t = nodi['a ' + (a.di || G.slug(a.nome))]; return [a.nome + a.di, due(t?.[a.di ? a.nome : ''] || t?.[a.nome])]; })),
-        oggetti: Object.fromEntries((v.pezzi || []).map(p => [p.nome, p.unico ? due(nodi['o ' + p.nome]) : T(...[1, 0].map(i => S.fonti[p.nome]?.testi?.[i] || S.fonti[p.nome]?.testi?.[0] || ''))])), bonus: Object.fromEntries((v.pezzi || []).map(p => [p.nome, it && nodi['b ' + p.nome]?.[1].length ? nodi['b ' + p.nome][1] : nodi['b ' + p.nome]?.[0] || []])), nodi: Object.fromEntries(tabelloni().filter(t => nodi[t.id]).map(t => [t.id, nodi[t.id].map(({ p, nIt, tIt, ...n }) => it ? { ...n, n: nIt || n.n, t: I.nodoItaliano(tIt || n.t) } : n)])) }); }
+        oggetti: Object.fromEntries((v.pezzi || []).map(p => [p.nome, p.unico ? due(nodi['o ' + p.nome]) : T(...[1, 0].map(i => S.fonti[p.nome]?.testi?.[i] || S.fonti[p.nome]?.testi?.[0] || ''))])), bonus: Object.fromEntries((v.pezzi || []).map(p => [p.nome, it && nodi['b ' + p.nome]?.[1].length ? nodi['b ' + p.nome][1] : nodi['b ' + p.nome]?.[0] || []])), glifi: Object.fromEntries(tabelloni().map(t => [t.glifo, nodi[`gl ${buildAttiva()?.classe} ${t.glifo}`]]).filter(x => x[1]).map(([n, [en, i]]) => [n, it && i?.righe.length ? i : en])), nodi: Object.fromEntries(tabelloni().filter(t => nodi[t.id]).map(t => [t.id, nodi[t.id].map(({ p, nIt, tIt, ...n }) => it ? { ...n, n: nIt || n.n, t: I.nodoItaliano(tIt || n.t) } : n)])) }); }
       if (q.url === '/stato') return json(200, vista());
       if (/^\/overlay(\?k=[01]{2})?$/.test(q.url)) {
         if (q.url.includes('=')) { V.tastoOccupato = q.url.at(-2) === '0'; V.tastoAIOccupato = q.url.at(-1) === '0'; }

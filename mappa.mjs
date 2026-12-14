@@ -1,10 +1,14 @@
 // Mappa: dove sono gli ingressi, il punto di trasporto più vicino, e dove cadono sulla mappa aperta nel gioco. Nessuna rete.
 import { distanza } from './logica.mjs';
 const lettere = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').replace(/^(the|il|lo|la|i|gli|le)(?=[a-z]{5})/, '');
+// I nomi italiani ufficiali dalla mappa di D4Guides; solo "Eco di Tristram" e il palazzo di Belial sono tradotti da noi, sul modello di "Eco del Falso Profeta".
+export const IN_ITALIANO = { 'Lord Zir': 'Sire Zir', 'Beast in the Ice': 'Bestia nel Ghiaccio', 'Beast in Ice': 'Bestia nel Ghiaccio', 'The Butcher': 'Il Macellaio', Butcher: 'Il Macellaio', 'Harbinger of Hatred': 'Alfiere dell\'Odio', Harbinger: 'Alfiere dell\'Odio',
+  'The Reapers Reborn': 'I mietitori rinati', 'Reaper Council': 'I mietitori rinati', 'Echo of Tristram': 'Eco di Tristram', 'Palace of the Deceiver': 'Palazzo dell\'Ingannatore',
+  'Fractured Peaks': 'Vette Frantumate', 'Dry Steppes': 'Steppe Aride', 'Lair Key': 'Chiave del Covo', 'Greater Lair Key': 'Chiave del Covo Superiore', 'Superior Lair Key': 'Chiave del Covo Suprema', 'Crux of the False Prophet': 'Croce del Falso Profeta', 'Wirt\'s Lucky Coins': 'Monete Fortunate di Wirt' };
 const ALTRI = { beastinice: 'beastintheice', reapercouncil: 'reapersreborn', harbinger: 'harbingerofhatred' };
 // I boss che non hanno un ingresso sulla mappa: si aprono con un oggetto.
-export const SENZA_INGRESSO = { Bartuc: ['Non ha un ingresso fisso. Apri le Orde infernali con una Infernal Hordes Compass: Bartuc è alla fine.', 'No fixed entrance. Open the Infernal Hordes with an Infernal Hordes Compass: Bartuc is at the end.'],
-  Astaroth: ['Non ha un ingresso fisso. Apri un Dungeon da Incubo con un Escalation Sigil: Astaroth è alla fine.', 'No fixed entrance. Open a Nightmare Dungeon with an Escalation Sigil: Astaroth is at the end.'] };
+export const SENZA_INGRESSO = { Bartuc: ['Non ha un ingresso fisso. Apri le Orde infernali con una Bussola delle Orde Infernali: Bartuc è alla fine.', 'No fixed entrance. Open the Infernal Hordes with an Infernal Hordes Compass: Bartuc is at the end.'],
+  Astaroth: ['Non ha un ingresso fisso. Apri una Spedizione da Incubo con un Sigillo dell\'Incremento: Astaroth è alla fine.', 'No fixed entrance. Open a Nightmare Dungeon with an Escalation Sigil: Astaroth is at the end.'] };
 // La mappa di D4Guides non lo segna. shortcut: posto messo a mano appena a ovest di Tarsarak, da togliere quando il sito lo aggiunge.
 export const conBelial = punti => !punti.length || punti.some(p => p.boss === 'Belial') ? punti : [...punti, { id: 900001, k: 'boss', nome: 'Palace of the Deceiver', nomi: ['Palace of the Deceiver'], u: 0.6455, v: 0.5125, area: 'Amber Sands, approximate spot', areaIt: 'Amber Sands, punto approssimato', boss: 'Belial', regione: 'Kehjistan', chiave: 'Superior Lair Key' }];
 const TIPI = { boss: 5, worldboss: 4, dungeon: 3, special: 3, quest: 2, stronghold: 2, waypoint: 2, cellar: 1 };
@@ -26,14 +30,14 @@ export const verso = (da, a) => VERSI[(Math.round(Math.atan2(a.v - da.v, a.u - d
 // Un nome scritto da un'altra parte (boss, tana, dungeon, città) -> il suo punto. I boss vengono prima.
 export function trovaPunto(nome, punti) {
   const n = lettere(nome), q = ALTRI[n] || n; if (!q) return null;
-  const voti = punti.map(p => { const b = lettere(p.boss), l = p.nomi.map(lettere); return [(b && b === q) ? 100 : l.includes(q) ? 60 : b && q.length > 4 && (b.includes(q) || q.includes(b)) ? 50 : 0, TIPI[p.k], p]; }).filter(v => v[0]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const voti = punti.map(p => { const b = lettere(p.boss), l = p.nomi.map(lettere); return [(b && b === q) || (p.boss && lettere(IN_ITALIANO[p.boss]) === q) ? 100 : l.includes(q) ? 60 : b && q.length > 4 && (b.includes(q) || q.includes(b)) ? 50 : 0, TIPI[p.k], p]; }).filter(v => v[0]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
   return voti[0]?.[2] || null;
 }
 // I boss e le tane nominati in un testo, nell'ordine in cui compaiono.
 export function citati(testo, punti) {
   const t = ` ${String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z']+/g, ' ')} `, out = new Map();
   const prova = (nome, dato) => { const i = t.indexOf(` ${nome.toLowerCase().replace(/^the /, '').replace(/[^a-z']+/g, ' ').trim()} `); if (i >= 0 && !(out.get(dato.nome)?.i <= i)) out.set(dato.nome, { ...dato, i }); };
-  for (const p of punti) if (p.k === 'boss') { const d = { nome: p.boss || p.nome, id: p.id }; if (p.boss) prova(p.boss, d); for (const n of p.nomi) prova(n, d); for (const [breve, lungo] of Object.entries({ 'Beast in Ice': 'Beast in the Ice', 'Reaper Council': 'The Reapers Reborn', Harbinger: 'Harbinger of Hatred', Butcher: 'The Butcher' })) if (lungo === p.boss) prova(breve, d); }
+  for (const p of punti) if (p.k === 'boss') { const d = { nome: p.boss || p.nome, id: p.id }; for (const n of [p.boss, IN_ITALIANO[p.boss]]) if (n) prova(n, d); for (const n of p.nomi) prova(n, d); for (const [breve, lungo] of Object.entries({ 'Beast in Ice': 'Beast in the Ice', 'Reaper Council': 'The Reapers Reborn', Harbinger: 'Harbinger of Hatred', Butcher: 'The Butcher' })) if (lungo === p.boss) prova(breve, d); }
   for (const n in SENZA_INGRESSO) prova(n, { nome: n });
   return [...out.values()].sort((a, b) => a.i - b.i).map(({ i, ...d }) => d);
 }

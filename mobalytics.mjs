@@ -11,6 +11,8 @@ export const statistica = id => /-multipl?i?er$/.test(id) ? 'x% ' + titolo(id.re
 const tempra = id => statistica(id.replace(/^[a-z]+-[a-z]+-(?:(?:night|day)-)?/, ''));
 const bonusSet = id => id.startsWith('1-set-count-to-') ? '+1 to the set bonus count of ' + titolo(id.slice(15)) : titolo(id);
 
+// Il disegno di un oggetto sul loro sito: "aspects/aphotic-aspect". Solo le icone, e mai altri indirizzi.
+const disegno = u => String(u || '').match(/^https:\/\/cdn\.mobalytics\.gg\/assets\/diablo-4\/icons\/([\w-]+\/[\w-]+)\.webp/)?.[1] || '';
 // Il testo dell'autore, dal suo formato a Markdown.
 function scritto(n) {
   const figli = sep => (n.children || []).map(scritto).join(sep);
@@ -18,9 +20,9 @@ function scritto(n) {
     case 'text': return n.text || '';
     case 'linebreak': return '\n';
     case 'static-data-widget': return n.label || '';
-    case 'heading': return `\n#### ${figli('').trim()}\n`;
+    case 'heading': return `\n${/h[1-3]/.test(n.tag) ? '#####' : '####'} ${figli('').trim()}\n`;
     case 'listitem': return `\n- ${figli('').trim()}`;
-    case 'tablecell': return figli(' ').replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/#### /g, '').trim();
+    case 'tablecell': return figli(' ').replace(/\s+/g, ' ').replace(/\|/g, '/').replace(/#{4,5} /g, '').trim();
     case 'tablerow': return `\n| ${figli(' | ')} |`;
     case 'list': return `\n${(n.children || []).map((c, i) => scritto(c).replace(/^\n- /, n.listType === 'number' ? `\n${i + 1}. ` : '\n- ')).join('')}\n`;
     case 'paragraph': { const t = figli('').trim(), soli = (n.children || []).filter(c => c.type !== 'linebreak'); return soli.length && t && t.length < 70 && !/[\n.]/.test(t) && soli.every(c => c.type === 'text' && c.format & 1) ? `\n#### ${t}\n` : `\n${figli('')}\n`; } // una riga tutta in grassetto fa da titolo
@@ -46,8 +48,19 @@ function guida(contenuto, ids, visti = new Set()) {
   return out;
 }
 
+// Nella pagina, col clic del giocatore: l'albero delle abilità che sta guardando (posti, linee, disegni). Il sito lo tiene nella memoria della pagina, non nel codice. Se manca, la build arriva lo stesso.
+const ALBERO = `()=>{try{const r=document.querySelector('[data-testid=document-ug-skill-tree-widget]'),q=[r[Object.keys(r).find(k=>k.startsWith('__reactFiber'))].child];for(let n=0;q.length&&n<1e5;n++){const f=q.pop();if(!f)continue;const p=f.memoizedProps;if(p&&p.sections&&p.skills&&p.skills[0]&&p.skills[0].skillTreeX!==undefined){const z=new Set(p.sections.map(s=>s.id));return '<!--D4ALBERO'+JSON.stringify({z:p.sections.map(s=>[s.skillTreeX,s.skillTreeY,s.iconUrl]),n:p.skills.filter(s=>z.has(s.section.id)).map(s=>[s.id,s.type.id,s.skillTreeX,s.skillTreeY,(s.dependsOn[0]||{}).id||'',s.iconUrl,s.name,p.sections.findIndex(x=>x.id===s.section.id)])})+'-->'}q.push(f.sibling,f.child)}}catch(e){}return''}`.replace(/%/g, '%25');
+export function alberoDi(testo) { // null = non c'è o non si legge
+  const i = testo.lastIndexOf('<!--D4ALBERO'); if (i < 0) return null;
+  let a; try { a = JSON.parse(testo.slice(i + 12, testo.indexOf('-->', i))); } catch { return null; }
+  const num = x => Number.isFinite(x) && Math.abs(x) < 1e5, nodi = (Array.isArray(a.n) ? a.n : []).filter(n => Array.isArray(n) && /^[\w-]+$/.test(n[0]) && ['basic', 'talent', 'enhancement', 'connector'].includes(n[1]) && num(n[2]) && num(n[3])).slice(0, 900)
+    .map(([s, k, x, y, p, i, n, z]) => ({ s, k, x, y, p: String(p), i: disegno(i), n: String(n).slice(0, 90), z: +z || 0 }));
+  const hub = (Array.isArray(a.z) ? a.z : []).filter(h => num(h?.[0]) && num(h[1])).slice(0, 12).map(([x, y, i]) => ({ x, y, i: disegno(i) }));
+  return nodi.length > 20 && hub.length ? { nodi, hub } : null;
+}
+
 // Il pulsante nella barra dei preferiti: manda all'app la pagina che il giocatore ha aperto, lo stesso codice di Ctrl+U. Parte solo con un clic. Il meta serve perché da https a 127.0.0.1 il browser scriverebbe "Origin: null", che l'app rifiuta.
-export const pulsante = (porta, en) => `javascript:(async()=>{if(!/(^|\\.)mobalytics\\.gg$/.test(location.hostname)||!location.pathname.startsWith('/diablo-4/'))return alert(${JSON.stringify(en ? 'Open a Diablo 4 build on Mobalytics first.' : 'Apri prima una build di Diablo 4 su Mobalytics.')});const f=document.createElement('form'),t=document.createElement('textarea'),m=document.createElement('meta');m.name='referrer';m.content='origin';document.head.append(m);f.method='post';f.enctype='text/plain';f.action='http://127.0.0.1:${porta}/mobalytics';t.name='t';t.value=await(await fetch(location.href)).text();f.hidden=true;f.append(t);document.body.append(f);f.submit()})()`;
+export const pulsante = (porta, en) => `javascript:(async()=>{if(!/(^|\\.)mobalytics\\.gg$/.test(location.hostname)||!location.pathname.startsWith('/diablo-4/'))return alert(${JSON.stringify(en ? 'Open a Diablo 4 build on Mobalytics first.' : 'Apri prima una build di Diablo 4 su Mobalytics.')});const f=document.createElement('form'),t=document.createElement('textarea'),m=document.createElement('meta');m.name='referrer';m.content='origin';document.head.append(m);f.method='post';f.enctype='text/plain';f.action='http://127.0.0.1:${porta}/mobalytics';t.name='t';t.value=await(await fetch(location.href)).text()+(${ALBERO})();f.hidden=true;f.append(t);document.body.append(f);f.submit()})()`;
 // Aggiunge il pulsante ai preferiti del browser dell'app senza toccare gli altri. null = è già a posto.
 export function conPulsante(preferiti, nome, url) {
   const p = preferiti?.roots?.bookmark_bar ? structuredClone(preferiti) : { version: 1, roots: { bookmark_bar: { children: [], id: '1', name: 'Bookmarks bar', type: 'folder' }, other: { children: [], id: '2', name: 'Other bookmarks', type: 'folder' }, synced: { children: [], id: '3', name: 'Mobile bookmarks', type: 'folder' } } };
@@ -117,12 +130,12 @@ export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, 
     for (const s of voci) {
       const slot = POSTO[s.gameSlotSlug] || liberi[armi.indexOf(s)], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
       const unico = x.type === 'uniqueItems', righe = vivi('gearStats').filter(g => g.id);
-      pezzi.push({ slot, priorita: priorita.get(s.gameSlotSlug) || 0, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
+      pezzi.push({ slot, priorita: priorita.get(s.gameSlotSlug) || 0, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', disegno: disegno(x.iconUrl), statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
         tempra: vivi('temperingStats').map(t => tempra(t.id)).join(' + '), horadric: vivi('horadricStats').map(h => bonusSet(h.id)).join(' + '),
         trasfigura: [...vivi('kulleanTransfiguredStats').map(t => titolo(t.id.replace(new RegExp(`-${classe}$`), ''))), ...vivi('transfiguredStats').map(t => statistica(t.id.replace(/^[a-z]+-(?=.)/, '')))].join(' + '), gemme: vivi('socketStats').map(g => titolo(g.slug)) });
     }
     pezzi.sort((a, b) => SLOT.indexOf(a.slot) - SLOT.indexOf(b.slot));
-    const talismano = tipo => voci.filter(s => s.gameEntity.type === tipo).sort((a, b) => a.gameSlotSlug.localeCompare(b.gameSlotSlug)).map(s => ({ nome: s.gameEntity.title, priorita: priorita.get(s.gameSlotSlug) || 0, set: '', icona: '', ...noti.find(t => slug(t.nome) === slug(s.gameEntity.title)), statistiche: (s.gameEntity.modifiers?.charmStats || []).filter(Boolean).map(g => statistica(g.id)) }));
+    const talismano = tipo => voci.filter(s => s.gameEntity.type === tipo).sort((a, b) => a.gameSlotSlug.localeCompare(b.gameSlotSlug)).map(s => ({ nome: s.gameEntity.title, priorita: priorita.get(s.gameSlotSlug) || 0, set: '', icona: '', ...noti.find(t => slug(t.nome) === slug(s.gameEntity.title)), disegno: disegno(s.gameEntity.iconUrl), mitico: s.gameEntity.entity?.rarity === 'Mythic', statistiche: (s.gameEntity.modifiers?.charmStats || []).filter(Boolean).map(g => statistica(g.id)) }));
     const tab = tavole(v.paragon, classe, { tabelloni, glifi }), charm = talismano('charms'), anime = (v.assignedSkills?.soulShards || []).filter(x => x?.shard?.slug).map(x => `- ${[x.shard.slug, ...(x.fragments || []).map(f => f?.slug).filter(Boolean)].map(titolo).join(' + ')}`);
     const visti = new Set(), proprie = guida(contenuto, scelta?.childrenIds, visti), comuni = guida(contenuto, inizio, visti), intro = testi(scelta?.description).join('\n').trim();
     return { nome: scelta?.title || `${n + 1}`, pezzi, paragon: tab.map(t => `${t.nome}: glifo ${t.glifo || '-'} ${t.livello || ''}`), abilita: abilitaDi(v, abilita), tabelloni: tab, charm, sigillo: talismano('seals')[0] || null,

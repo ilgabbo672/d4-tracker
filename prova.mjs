@@ -113,9 +113,14 @@ assert.deepEqual([pi.nome, pi.tipo, pi.potere, G.robustezzaGioco(pi)], ['Scisma 
 assert.deepEqual(G.valori(pi.righe), { Armor: { v: 2805, u: '' }, 'Maximum Life': { v: 1450, u: '' }, 'x Vulnerable Damage': { v: 27, u: 'x' }, 'to Umbral Chains': { v: 3, u: '' }, 'Cooldown Reduction': { v: 8, u: '%' } });
 assert.deepEqual(L.leggiStat(I.traduciSchermata(f([r(1200, 300, 'Armatura e resistenze'), r(1200, 400, 'Robustezza'), r(1550, 402, '104.824'), r(1200, 500, 'Resistenza a Ombra 681'), r(1200, 550, 'Resistenza a Fuoco'), r(1550, 550, '1.301')]))), { robustezza: 104824, fuoco: 1301, ombra: 681 });
 assert.equal(I.nodoItaliano('+3.0% Healing Received\nAnother +15.0% Damage to Elites if requirements met:\n+10% Damage\n+5 Willpower'), '+3.0% Cure ricevute\nAltri +15.0% Danni agli élite con il requisito:\n+10% Danni\n+5 Volontà');
-assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità occulto, +7.0%[x] Danni abilità occulto, Capture Damage');
-assert.equal(I.nomiItaliani('Maximum Fury, Fury Regeneration, Maximum Mana, Life Regeneration'), 'Furia massima, Rigenerazione furia, Mana massimo, Rigenerazione vita');
-assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità occulto, Resistenza a tutti gli elementi');
+assert.equal(I.nomiItaliani('+2 – 3 ranks to Occult Skills, +7.0%[x] Occult Skill Damage, Capture Damage'), '+2 – 3 gradi alle abilità Occulto, +7.0%[x] Danni abilità Occulto, Capture Damage');
+assert.equal(I.nomiItaliani('Maximum Fury, Fury Regeneration, Maximum Mana, Life Regeneration'), 'Furia massima, Rigenerazione furia, Mana massimo, Rigenerazione vitale');
+assert.equal(I.nomiItaliani('x% All Damage Multiplier, Skill Ranks to Occult Skills, Resistance to All Elements'), 'x% Tutti i danni, Gradi abilità Occulto, Resistenza a tutti gli elementi');
+// le righe di un gioco in italiano tornano ai nomi inglesi, e i dettagli di un oggetto in inglese si mostrano in italiano
+assert.deepEqual(I.traduciRighe(['Moltiplicatore danni: Ombra x9% [5 - 10]%', 'Abilità Fuoco Infernale: +3', 'Abilità Occulto: +3 [2 - 3]', 'Danni periodici: +12%', 'Durata effetti debilitanti:', '+14.2%', 'Velocità di movimento: +20%', 'Vita per colpo: +288', 'Danni ai nemici vulnerabili: +20%']),
+  ['x9% Shadow Damage [5 - 10]%', '+3 to Hellfire Skills', '+3 to Occult Skills [2 - 3]', '+12% Damage Over Time', '+14.2% Crowd Control Duration', '+20% Movement Speed', '+288 Life On Hit', '+20% Vulnerable Damage']);
+assert.deepEqual(['+1,813 Maximum Life Willpower ro', '+3 to Hellfire Skills', '+4 to Umbral Chains', "Attacks Reduce Evade's Cooldown by 1.5 Seconds", '7.0% increased damage'].map(t => I.statistica(t)), ['+1.813 Vita massima', '+3 alle abilità Fuoco Infernale', '+4 a Catene dell\'Ombra', 'Gli attacchi riducono di 1,5 s il recupero di Elusione', '']);
+assert.deepEqual([M.trovaPunto('Il Macellaio', [{ k: 'boss', nome: 'G', nomi: ['G'], boss: 'The Butcher' }])?.boss, M.citati('Vai dalla Bestia nel Ghiaccio', [{ id: 1, k: 'boss', nome: 'G', nomi: ['G'], boss: 'Beast in the Ice' }])], ['The Butcher', [{ nome: 'Beast in the Ice', id: 1 }]]);
 assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
 assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');
 // scheda "come dovrebbe essere": i pantaloni veri, con l'aspetto che la build mette sul torso
@@ -279,4 +284,7 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
 // pulsante di Mobalytics nei preferiti: si aggiunge una volta e non tocca gli altri
 { const B = await import('./mobalytics.mjs'), u = B.pulsante(1, true); new Function(u.slice(11)); const x = B.conPulsante(null, 'Send', u); assert.equal(x.roots.bookmark_bar.children[0].url, u); assert.equal(B.conPulsante(x, 'Send', u), null);
   x.checksum = 'a'; x.roots.bookmark_bar.children.push({ id: '9', name: 'Mio', type: 'url', url: 'https://x/' }); const y = B.conPulsante(x, 'Manda', B.pulsante(2, false)); assert.deepEqual(y.roots.bookmark_bar.children.map(b => b.name), ['Manda', 'Mio']); assert.equal(y.checksum, undefined); }
+// L'albero delle abilità mandato dal pulsante: si tiene solo quello che ha la forma giusta
+{ const { alberoDi } = await import('./mobalytics.mjs'), nodi = Array.from({ length: 25 }, (_, i) => ['a' + i, 'basic', i, i, 'p', '', 'A', 0]), pagina = n => `x<!--D4ALBERO${JSON.stringify({ z: [[0, 0, '']], n })}-->`;
+  assert.equal(alberoDi(pagina([...nodi, ['<b>', 'basic', 1, 1], ['b', 'altro', 1, 1], ['c', 'basic', 'x', 1]])).nodi.length, 25); assert.equal(alberoDi('niente'), null); assert.equal(alberoDi('<!--D4ALBERO{rotto-->'), null); }
 console.log('Prove superate');

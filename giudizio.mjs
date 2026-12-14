@@ -137,8 +137,8 @@ export const slug = nome => nome.normalize('NFD').replace(/[̀-ͯ'’]/g, '').to
 // Pagina oggetto di D4Guides: lista dei boss, [] = nessun boss fisso, null = la pagina non lo dice.
 export function leggiFonte(html) {
   const t = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-  const m = t.match(/drops from: ([^.]{2,150})\./);
-  if (m) return m[1].split(/,\s*(?:and )?| and | & /).map(x => x.trim()).filter(Boolean);
+  const m = t.match(/(?:drops from|rilasciat[oaie] da): ([^.]{2,150})\./);
+  if (m) return m[1].split(/,\s*(?:and )?| and | e | & /).map(x => x.trim()).filter(Boolean);
   return /No fixed boss source|No known boss drops/i.test(t) ? [] : null;
 }
 // [{boss, pezzi: [{nome, stato: manca|forse|meglio, variante}]}] dal boss più utile. boss '' = nessun boss fisso, null = non si sa.

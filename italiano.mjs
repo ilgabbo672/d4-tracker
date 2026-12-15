@@ -28,6 +28,11 @@ const resistenza = n => /tutt/.test(n) ? 'Resistance to All Elements' : (ELEMENT
 const PANNELLI = [[/^equipaggiat[oaie]$/, 'EQUIPPED'], [/^equipaggia$/, 'Equip'], [/^(rimuovi|togli)$/, 'Unequip'], [/^(deposita|riponi)$/, 'Store'], [/^(preleva|ritira|prendi)$/, 'Withdraw'], [/^(getta|lascia)$/, 'Drop'], [/^confronta$/, 'Compare'],
   [/^(segna|contrassegna) come .*/, 'Mark as Junk'], [/^richiede il livello.*/, 'Requires Level'], [/^valore di vendita.*/, 'Sell Value'], [/^(non vendibile|invendibile)$/, 'Unsellable'], [/^scorri .*gi?u.*/, 'Scroll Down'], [/^scorri .*su\b.*/, 'Scroll Up'],
   [/^personaggio$/, 'CHARACTER'], [/^equipaggiamento$/, 'Equipment'], [/^statistiche e materiali$/, 'Stats & Materials'], [/^(forziere|deposito|scrigno)$/, 'STASH'], [/^armatura e resistenze$/, 'Armor & Resistances'], [/^danni (dell')?arma$/, 'Weapon Damage'], [/^albero (delle )?abilita$/, 'Skill Tree']];
+const GEMME = { Sapphire: 'Zaffiro', Ruby: 'Rubino', Topaz: 'Topazio', Skull: 'Teschio', Amethyst: 'Ametista', Emerald: 'Smeraldo', Diamond: 'Diamante' };
+export const gemmeIt = t => t.replace(/\b(Flawless )?(Horadric |Grand |Royal )?(Sapphire|Ruby|Topaz|Skull|Amethyst|Emerald|Diamond)\b/g, (_, p, q, g) => {
+  const f = g === 'Amethyst' ? 'a' : 'o';
+  return [GEMME[g], { 'Horadric ': 'Horadric' + f, 'Grand ': 'Grandios' + f, 'Royal ': 'Regale' }[q], p && 'Perfett' + f].filter(Boolean).join(' ');
+});
 const STAT = [[/^robustezza/i, () => 'Toughness'], [/^vita massima/i, () => 'Maximum Life'], [/^armatura(?! e\b)/i, () => 'Armor'], [/^volont[aà]['’]?/i, () => 'Willpower'], [/^eccellenza/i, () => 'Paragon'], [/^tormento/i, () => 'Torment'],
   [/^resistenza (?:a|al|alla|ai|all['’]|fisica)\s*[\p{L} ]*/iu, m => resistenza(piatto(m)) + ' ']];
 

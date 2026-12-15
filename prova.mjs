@@ -58,6 +58,23 @@ const [ct] = L.confronta({ pezzi: [{ slot: 'Torso', nome: 'Aspect of Rallying Re
 assert.deepEqual([ct.stato, ct.mancanti], ['aspetto', ['Cooldown Reduction']]);
 assert.ok(L.affissoPresente({ righe: ['+1,214MaximumLife [1,016- 1,225]'] }, 'Maximum Life'));
 assert.ok(!L.affissoPresente({ righe: ['+96 Willpower'] }, 'Maximum Life'));
+assert.deepEqual(G.unisciTesti({ '': 'A', 1: ['Werewolf Choice modifier', 'W'], 2: ['Stun', 'S'] }, { '': 'B', 1: ['x', 'L'] }, [{ nome: 'Werewolf' }, { nome: 'Stun' }]), { '': ['A', 'B'], Werewolf: ['W', 'L'], Stun: ['S', undefined] });
+assert.equal(L.statisticaD4('+[6.0 - 8.0]% Lucky Hit Chance'), '% Lucky Hit Chance');
+assert.equal(L.statisticaD4('100%[x] Critical Strike Damage Multiplier'), 'x% Critical Strike Damage Multiplier');
+assert.equal(L.statisticaD4('[150 - 180] All Stats'), 'All Stats');
+assert.equal(L.statisticaD4('x% All Damage Multiplier'), 'x% All Damage Multiplier');
+// Barbaro, Ladro e Paladino: ogni arma e lo scudo hanno il loro posto, e le armi addosso si riconoscono tutte
+const armi = (classe, n) => L.daD4Guides({ title: 'x', class_name: classe, gear_setup: Object.fromEntries(n.map(k => [k, { itemType: 'item', itemName: 'Lama ' + 'abcdefghijklmno'[k].repeat(4), stats: [] }])) }).varianti[0];
+assert.deepEqual(armi('Barbarian', [9, 10, 11, 12]).pezzi.map(p => p.slot), ['Arma 1', 'Arma 2', 'Arma 3', 'Arma 4']);
+assert.deepEqual(armi('Rogue', [9, 10, 14]).pezzi.map(p => p.slot), ['Arma 1', 'Arma 2', 'Arma 3']);
+assert.deepEqual(armi('Paladin', [9, 13]).pezzi.map(p => p.slot), ['Arma', 'Mano secondaria']);
+const ladro = armi('Rogue', [9, 10, 14]);
+assert.ok(L.confronta(ladro, ladro.pezzi.map((p, i) => ({ id: String(i), nome: p.nome, tipo: 'Arma', dove: 'addosso', potere: 900, righe: [p.nome, '900 Item Power'] }))).every(c => c.stato === 'ok'));
+// Le gemme e il testo del potere non sono statistiche del pezzo
+const conGemma = ['DURIEL *', '900 Item Power', '+2,198 Maximum Life [1,831 - 2,200]', '+90 Willpower', 'Umbral Chains deals 76% [60 -', '80]% increased damage.', 'x22% Shadow Damage Multiplier', '+60 Willpower'];
+assert.ok(!L.affissoPresente({ righe: conGemma }, 'x% Shadow Damage Multiplier'));
+assert.equal(G.valori(conGemma).Willpower.v, 90);
+assert.deepEqual(L.conPrincipale(['+180 +[150- 180]', '+3 to Occult Skills'], 'Warlock'), ['+180 Willpower +[150- 180]', '+3 to Occult Skills']);
 // errori OCR visti davvero nel gioco
 for (const [a, b] of [['x27% Vulnerable Damage [16 - 281%', 'x27% Vulnerable Damage [16 - 28]%'], ['[12.0-15.010/0', '[12.0-15.0]%'], ['8.010/0', '8.0]%'], ['+2096 Movement Speed [15 - 251%', '+20% Movement Speed [15 - 25]%'],
   ['+1396 [11 - 151% Dominance', '+13% [11 - 15]% Dominance'], ['XI 7% Vulnerable', 'x17% Vulnerable'], ['+2, 750 Maximum Life', '+2,750 Maximum Life'], ['+1,173MaximumLife [1,016- 1,225]', '+1,173 Maximum Life [1,016- 1,225]'],
@@ -122,7 +139,7 @@ assert.deepEqual(I.traduciRighe(['Moltiplicatore danni: Ombra x9% [5 - 10]%', 'A
 assert.deepEqual(['+1,813 Maximum Life Willpower ro', '+3 to Hellfire Skills', '+4 to Umbral Chains', "Attacks Reduce Evade's Cooldown by 1.5 Seconds", '7.0% increased damage'].map(t => I.statistica(t)), ['+1.813 Vita massima', '+3 alle abilità Fuoco Infernale', '+4 a Catene dell\'Ombra', 'Gli attacchi riducono di 1,5 s il recupero di Elusione', '']);
 assert.deepEqual([M.trovaPunto('Il Macellaio', [{ k: 'boss', nome: 'G', nomi: ['G'], boss: 'The Butcher' }])?.boss, M.citati('Vai dalla Bestia nel Ghiaccio', [{ id: 1, k: 'boss', nome: 'G', nomi: ['G'], boss: 'Beast in the Ice' }])], ['The Butcher', [{ nome: 'Beast in the Ice', id: 1 }]]);
 assert.deepEqual(I.leggiNomi('<p>900 Item Power 1.20 Attacks + 3 to Umbral Chains [2 - 3]</p>', '<h1>Flagello di Duriel</h1><p>Potere oggetto: 900 (Molto veloce) Catene dell&#x27;Ombra : + 3 [2 - 3]</p>'), { it: 'Flagello di Duriel', gradi: { 'catene dell\'ombra': 'Umbral Chains' } });
-assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Aritior');
+assert.equal(L.nomePulito({ nome: 'ARITIOR Scroll Up', tipo: 'Torso' }, []), 'Armor');
 // scheda "come dovrebbe essere": i pantaloni veri, con l'aspetto che la build mette sul torso
 const pant = { tipo: 'Pantaloni', nome: 'RALLYING REVERSAL', righe: ['RALLYING', 'REVERSAL', 'Legendary Pants', '900 Item Power', '2,004 Armor', '+109 Willpower +[100 - 121]', '+1,305 Maximum Life [1,226- 1,450]', '+2,017 Armor [1,963 - 2,500]', 'Nagu Ohm'] };
 const bv = { pezzi: [{ slot: 'Torso', nome: 'Aspect of Rallying Reversal', unico: false, statistiche: [] }, { slot: 'Pantaloni', nome: 'Bane-Link Aspect', unico: false, statistiche: ['Maximum Life', 'Resistance to All Elements'], prioritarie: ['Maximum Life'], tempra: 'Maximum Life', gemme: ['Nagu', 'Ohm'] }] };
@@ -264,7 +281,7 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
   const pagina = d => `<link rel="canonical" href="https://mobalytics.gg/diablo-4/builds/prova"/><script>window.__PRELOADED_STATE__=${JSON.stringify({ diablo4State: { apollo: { graphqlV2: { queries: [{ state: {} }, { state: { data: [{ game: { documents: { userGeneratedDocumentBySlug: { data: d } } } }] } }] } } } })};</script>`;
   const r = B.daMobalytics(pagina(doc), {}, { tabelloni: { 7: { nome: 'B', icona: 'i' } } }), v = r.varianti[0];
   assert.deepEqual([r.url, r.titolo, r.classe, v.nome], ['https://mobalytics.gg/diablo-4/builds/prova', 'Prova', 'Rogue', 'Push']);
-  assert.deepEqual(v.pezzi.map(p => [p.slot, p.nome, p.mitico]), [['Elmo', 'Elmo X', false], ['Arma', 'Lama', true], ['Mano secondaria', 'Arco', false]]);
+  assert.deepEqual(v.pezzi.map(p => [p.slot, p.nome, p.mitico]), [['Elmo', 'Elmo X', false], ['Arma 1', 'Lama', true], ['Arma 2', 'Arco', false]]);
   assert.deepEqual(v.pezzi.map(p => p.priorita), [2, 0, 1]);
   assert.deepEqual([v.pezzi[1].statistiche, v.pezzi[1].prioritarie, v.pezzi[1].tempra, v.pezzi[1].horadric], [['x% Critical Strike Damage Multiplier', 'Ranks to Core Skills'], ['x% Critical Strike Damage Multiplier'], 'Maximum Life', '+1 to the set bonus count of Rite of the Nameless']);
   assert.deepEqual(v.abilita.map(a => [a.nome, a.di, a.gradi, a.tasto]), [['Dash', '', 2, 1], ['Fast', 'dash', 1, 0]]);

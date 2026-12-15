@@ -1,5 +1,5 @@
 // Legge una build dal codice di una pagina Mobalytics copiato dal giocatore (Ctrl+U nel suo browser). Funzioni pure: nessuna richiesta al sito, che blocca i programmi.
-import { SLOT } from './logica.mjs';
+import { SLOT, piuArmi } from './logica.mjs';
 import { slug } from './giudizio.mjs';
 
 const POSTO = { helm: 'Elmo', 'chest-armor': 'Torso', gloves: 'Guanti', pants: 'Pantaloni', boots: 'Stivali', amulet: 'Amuleto', 'ring-1': 'Anello 1', 'ring-2': 'Anello 2', weapon: 'Arma', offhand: 'Mano secondaria' };
@@ -125,10 +125,10 @@ export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, 
   const varianti = d.data.buildVariants.values.map((v, n) => {
     const priorita = new Map([v.equipmentPriorityList, v.talismansPriorityList].flatMap(l => (Array.isArray(l) ? l : []).map((x, i) => [x?.type, i + 1]))); // l'ordine in cui l'autore dice di prenderli
     const voci = (v.genericBuilder?.slots || []).filter(s => s?.gameEntity?.title), pezzi = [], scelta = scelte.find(x => String(x.id) === String(v.id));
-    // Barbari e ladri hanno più armi: l'app tiene le prime due, come fa con D4Guides.
-    const armi = voci.filter(s => !POSTO[s.gameSlotSlug] && /weapon/.test(s.gameSlotSlug)), liberi = ['Arma', 'Mano secondaria'].filter(a => !voci.some(s => POSTO[s.gameSlotSlug] === a));
+    const molte = piuArmi(nomeClasse), eArma = s => /weapon/.test(s.gameSlotSlug) || molte && s.gameSlotSlug === 'offhand';
+    const armi = voci.filter(s => eArma(s) && (molte || !POSTO[s.gameSlotSlug])), liberi = molte ? ['Arma 1', 'Arma 2', 'Arma 3', 'Arma 4'] : ['Arma', 'Mano secondaria'].filter(a => !voci.some(s => POSTO[s.gameSlotSlug] === a));
     for (const s of voci) {
-      const slot = POSTO[s.gameSlotSlug] || liberi[armi.indexOf(s)], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
+      const slot = armi.includes(s) ? liberi[armi.indexOf(s)] : POSTO[s.gameSlotSlug], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
       const unico = x.type === 'uniqueItems', righe = vivi('gearStats').filter(g => g.id);
       pezzi.push({ slot, priorita: priorita.get(s.gameSlotSlug) || 0, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', disegno: disegno(x.iconUrl), statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
         tempra: vivi('temperingStats').map(t => tempra(t.id)).join(' + '), horadric: vivi('horadricStats').map(h => bonusSet(h.id)).join(' + '),

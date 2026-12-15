@@ -1,6 +1,9 @@
 // Funzioni pure: lettura dei pezzi dal testo, confronto con la build, consigli immediati.
 export const ROBUSTEZZA = [30e3, 50e3, 80e3, 125e3, 200e3, 320e3, 500e3, 800e3, 1.3e6, 2e6, 3.2e6, 5e6]; // Maxroll, Tormento 1-12
-export const SLOT = ['Elmo', 'Torso', 'Guanti', 'Pantaloni', 'Stivali', 'Amuleto', 'Anello 1', 'Anello 2', 'Arma', 'Mano secondaria'];
+export const SLOT = ['Elmo', 'Torso', 'Guanti', 'Pantaloni', 'Stivali', 'Amuleto', 'Anello 1', 'Anello 2', 'Arma', 'Arma 1', 'Arma 2', 'Arma 3', 'Arma 4', 'Mano secondaria'];
+export const piuArmi = classe => /barb|rogue/i.test(classe); // Barbaro (4) e Ladro (3) hanno solo armi: le altre classi un'arma e, se c'è posto, la mano secondaria
+const ARMI_D4 = { 9: 1, 10: 2, 11: 3, 12: 4, 14: 3 }; // D4Guides: 11 e 12 le armi a due mani del Barbaro, 13 lo scudo del Paladino, 14 l'arco o la balestra del Ladro
+const slotD4 = (n, classe) => n <= 8 ? SLOT[n - 1] : piuArmi(classe) ? ARMI_D4[n] && 'Arma ' + ARMI_D4[n] : { 9: 'Arma', 10: 'Mano secondaria', 13: 'Mano secondaria' }[n];
 const TIPI = [['Elmo', /\bhelm\b/i], ['Torso', /\bchest\b/i], ['Guanti', /\bgloves\b/i], ['Pantaloni', /\bpants\b/i], ['Stivali', /\bboots\b/i],
   ['Amuleto', /\bamulet\b/i], ['Anello', /\bring\b/i], ['Talismano', /\bcharm\b/i], ['Sigillo', /\bseal\b/i], ['Mano secondaria', /\b(focus|totem|shield|tome|off-?hand)\b/i],
   ['Arma', /\b(sword|axe|mace|dagger|wand|staff|scythe|polearm|bow|crossbow|glaive|quarterstaff|flail)\b/i]];
@@ -117,12 +120,13 @@ export function pulisci(t) {
     .replace(/(\d)([A-Z][a-z])/g, '$1 $2').replace(/([a-z]{2})([A-Z][a-z])/g, '$1 $2').trim();
 }
 // Nome leggibile: quello vero se è in una build, altrimenti il titolo letto, ripulito.
+const LETTE_MALE = { Aritior: 'Armor', Mall: 'Mail' }; // parole che l'OCR sbaglia sempre allo stesso modo nel carattere dei titoli
 export function nomePulito(p, noti) {
   const tal = p.tipo === 'Talismano' && nomeTalismano(p);
   if (tal) return tal;
   const vero = noti.filter(n => (p.tipo !== 'Talismano' || !runaIn(n)) && somiglia(p.nome, n)).sort((a, b) => b.length - a.length)[0];
   if (vero) return vero;
-  return (p.nome.replace(/\bscroll (up|down)\b/gi, '').match(/[\p{L}'’-]{2,}/gu) || [p.tipo]).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  return (p.nome.replace(/\bscroll (up|down)\b/gi, '').match(/[\p{L}'’-]{2,}/gu) || [p.tipo]).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).map(w => LETTE_MALE[w] || w).join(' ');
 }
 // Che pannello è aperto, per salvarne un'immagine senza chiedere niente al giocatore.
 export function tipoSchermata({ righe = [], larghezza: W, altezza: H, celle }) {
@@ -171,11 +175,22 @@ export function leggiTormento({ righe = [] }) {
 }
 
 const VUOTE = new Set(['primary', 'core', 'stat', 'skill', 'ranks', 'rank', 'to', 'of', 'by', 'the', 'x', 'per', 'second', 'reduce']);
+// Il gioco scrive "+[min - max]" solo per la statistica principale: se l'OCR ne ha perso il nome ("+180 +[150 - 180]") lo dice la classe.
+const PRINCIPALE = { Barbarian: 'Strength', Paladin: 'Strength', Rogue: 'Dexterity', Spiritborn: 'Dexterity', Sorcerer: 'Intelligence', Necromancer: 'Intelligence', Druid: 'Willpower', Warlock: 'Willpower' };
+export const conPrincipale = (righe, classe) => PRINCIPALE[classe] ? righe.map(r => r.replace(/^(\+\d{2,3}) (\+\[[\d\s-]+\])$/, `$1 ${PRINCIPALE[classe]} $2`)) : righe;
+// Solo le statistiche del pezzo: senza il testo del potere o dell'aspetto, e senza le gemme che il gioco scrive subito dopo (si tolgono e si rimettono altrove).
+const INIZIO = /^([+x]\s?\d|\d[\d.,]*%)/i;
+export function soloAffissi(righe) {
+  const i = righe.findIndex(r => /[il1]tem\s*p.?wer/i.test(r)), punto = i < 0 ? -1 : righe.findIndex((r, k) => k > i && (/^imprinted/i.test(r) || /[^.]\.$/.test(r) && (!INIZIO.test(r) || /set count/i.test(r))));
+  if (punto < 0) return righe;
+  const ultimo = righe.slice(0, punto).findLastIndex(r => INIZIO.test(r));
+  return righe.slice(0, ultimo > i ? Math.min(punto, ultimo + 4) : punto);
+}
 export function affissoPresente(pezzo, affisso) {
   const cerca = parole(affisso).filter(p => !VUOTE.has(p) && !/\d/.test(p)).join(' ');
   if (!cerca || /weapon damage/i.test(affisso)) return true; // "Primary Core Stat" e simili sono fissi sul pezzo
   // il secondo controllo copre le parole attaccate dall'OCR ("MaximumLife")
-  return pezzo.righe.some((r, i) => contiene(r + ' ' + (pezzo.righe[i + 1] || ''), cerca) || lettere(r).includes(lettere(cerca)));
+  return soloAffissi(pezzo.righe).some((r, i, righe) => contiene(r + ' ' + (righe[i + 1] || ''), cerca) || lettere(r).includes(lettere(cerca)));
 }
 // visti = unici riconosciuti dall'icona [{nome, dove}]: si sa che ci sono, non con che valori.
 export const haAspetto = (p, v) => !v.unico && p.aspetto !== undefined ? p.aspetto === v.nome : somiglia(p.nome, chiave(v.nome));
@@ -264,12 +279,14 @@ const mercenari = m => !m ? null : { primo: m.primary?.mercName ? { nome: m.prim
   rinforzo: m.reinforcement?.mercName ? { nome: m.reinforcement.mercName, abilita: m.reinforcement.skillName || '', icona: icona(m.reinforcement.skillIconPath), testo: m.reinforcement.skillDesc || '', quando: m.reinforcement.opportunityName || '', iconaQuando: icona(m.reinforcement.opportunityIconPath) } : null };
 // Il sito manda un elenco con dei buchi come oggetto {0: a, 2: b}: qui torna un elenco, con i numeri al loro posto.
 const elenco = x => Array.isArray(x) ? x : Object.assign([], x);
+// Qualche statistica arriva con i numeri dentro ("+[6.0 - 8.0]% Lucky Hit Chance"): conta solo quale statistica è.
+export const statisticaD4 = t => t.replace(/^\+?\[[\d.,\s-]+\]\s*/, '').replace(/^\+?[\d.,]+%\[x\]\s*/, 'x% ').replace(/^\+?[\d.,]+%\s+/, '% ').replace(/^%(?=\S)/, '% ');
 export function daD4Guides(d, talismani = {}, { abilita = {}, glifi = {}, tabelloni = {} } = {}) {
   const varianti = (d.variants?.length ? d.variants : [d]).map(v => ({
     nome: v.name || 'Principale',
-    pezzi: Object.entries(v.gear_setup || {}).filter(([n]) => SLOT[n - 1]).map(([n, g]) => ({
-      slot: SLOT[n - 1], nome: g.itemName, unico: g.itemType === 'item', mitico: !!g.mythic, icona: /^\/assets\/img\/[\w/-]+\.webp$/.test(g.iconPath || '') ? g.iconPath : '', statistiche: elenco(g.stats).map(s => s.text).filter(Boolean),
-      prioritarie: elenco(g.stats).filter(s => s.ga).map(s => s.text), tempra: g.tempering?.text || '', horadric: g.horadric?.text || '', trasfigura: g.transfigureAspect?.text || g.transfigure?.text || '',
+    pezzi: Object.entries(v.gear_setup || {}).filter(([n, g]) => g?.itemName && slotD4(+n, d.class_name)).map(([n, g]) => ({
+      slot: slotD4(+n, d.class_name), nome: g.itemName, unico: g.itemType === 'item', mitico: !!g.mythic, icona: /^\/assets\/img\/[\w/-]+\.webp$/.test(g.iconPath || '') ? g.iconPath : '', statistiche: elenco(g.stats).map(s => s.text).filter(Boolean).map(statisticaD4),
+      prioritarie: elenco(g.stats).filter(s => s.ga && s.text).map(s => statisticaD4(s.text)), tempra: statisticaD4(g.tempering?.text || ''), horadric: g.horadric?.text || '', trasfigura: g.transfigureAspect?.text || g.transfigure?.text || '',
       gemme: elenco(g.gems).map(x => x?.gemName || x?.runeName).filter(Boolean) })),
     paragon: elenco(v.paragon_setup).filter(Boolean).map(b => `${b.boardName}: glifo ${b.glyphName || '-'} ${b.glyphLevel || ''}`),
     abilita: [...new Set([...elenco(v.skill_slots), ...Object.keys(v.skill_allocation || {}).map(Number)])].filter(i => abilita[i]).map(i => ({ ...abilita[i], gradi: v.skill_allocation?.[i] || 0, tasto: elenco(v.skill_slots).indexOf(i) + 1 })),

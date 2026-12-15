@@ -1,5 +1,5 @@
 // Funzioni pure: tieni o scarta, confronto tra due pezzi, cosa andare a cercare, sessioni di gioco.
-import { SLOT, parole, vicine, somiglia, chiave, simili, confronta, affissoPresente, tipoSchermata, haAspetto, eMitico, eComune, stessoSet, proprie, superiore } from './logica.mjs';
+import { SLOT, parole, vicine, somiglia, chiave, simili, confronta, affissoPresente, tipoSchermata, haAspetto, eMitico, eComune, stessoSet, proprie, superiore, soloAffissi } from './logica.mjs';
 
 const tipoDi = slot => slot.replace(/ \d$/, '');
 const BASE = ['Willpower', 'Strength', 'Intelligence', 'Dexterity'];
@@ -14,6 +14,7 @@ const senzaParentesi = t => t.replace(/\[[^\]]*\]?%?|\([^)]*\)?/g, ' ');
 // { 'Maximum Life': {v: 1420, u: ''}, 'x Vulnerable Damage': {v: 27, u: 'x'}, 'to Occult Skills': {v: 3, u: ''} }
 export function valori(righe) {
   const out = {};
+  righe = soloAffissi(righe);
   righe.forEach((r, i) => {
     const m = r.match(/^([+x]?)\s?(\d[\d.,]*)(%?)/i);
     if (!m) return;
@@ -72,7 +73,7 @@ export function scheda(p, confronto, lingua = 'it') {
   });
   if (c.mitico) righe.unshift({ s: eMitico(p), t: t('Versione Mitica', 'Mythic version') });
   const nota = (etichetta, v, s = null) => v && righe.push({ s, t: `${etichetta}: ${v}` });
-  nota(t('Tempra', 'Temper'), c.tempra);
+  const tempra = c.tempra && !(c.statistiche || []).some(n => voluta(n) === voluta(c.tempra)) && voluta(c.tempra); nota(t('Tempra', 'Temper'), c.tempra, tempra && Object.keys(vals).some(q => corrisponde(q, tempra)) || null); // se è anche tra le statistiche non si sa quale delle due sia
   nota(t('Bonus set', 'Set bonus'), c.horadric);
   nota(t('Aspetto in più', 'Extra aspect'), c.trasfigura);
   if (c.gemme?.length) nota(t('Gemme e rune', 'Gems and runes'), c.gemme.join(' + '), c.gemme.every(g => testo.includes(g.toLowerCase())) || null);
@@ -137,6 +138,11 @@ export function giudica(p, pezzi, varianti, attiva, lingua = 'it') {
 
 // ---------- Cosa cercare ----------
 export const slug = nome => nome.normalize('NFD').replace(/[̀-ͯ'’]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// I testi di un'abilità e dei suoi potenziamenti, in inglese e in italiano. La pagina scrive qualche nome più lungo ("Werewolf Choice modifier"): vale quello dell'elenco della classe.
+export function unisciTesti(en, it, lista) {
+  const nome = n => lista.some(x => x.nome === n) ? n : lista.find(x => n.startsWith(x.nome + ' '))?.nome || n;
+  return { '': [en[''], it['']], ...Object.fromEntries(Object.entries(en).filter(([k]) => k).map(([k, [n, t]]) => [nome(n), [t, it[k]?.[1]]])) };
+}
 // Pagina oggetto di D4Guides: lista dei boss, [] = nessun boss fisso, null = la pagina non lo dice.
 export function leggiFonte(html) {
   const t = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&').replace(/\s+/g, ' ');

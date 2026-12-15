@@ -298,13 +298,13 @@ const disO = c => dis(c.disegno || `${/^Talismano/.test(c.slot) ? 'charms' : c.s
 const disA = en => dis('skills/' + sl(en), s.icone?.['abilita ' + en], 'lampo');
 const nomeO = c => /^Talismano|^Sigillo/.test(c.slot) ? nomeT(c) : nI(c.nome);
 const tipO = c => /^Talismano|^Sigillo/.test(c.slot) ? tipTal(c) : vuole(c);
-const POSTI = { Elmo: [0, 0], Torso: [0, 1], Guanti: [0, 2], Pantaloni: [0, 3], Stivali: [0, 4], Arma: [0, 5], Amuleto: [1, 1], 'Anello 1': [1, 2], 'Anello 2': [1, 3], 'Mano secondaria': [1, 5] }; // colonna e riga
+const POSTI = { Elmo: [0, 0], Torso: [0, 1], Guanti: [0, 2], Pantaloni: [0, 3], Stivali: [0, 4], Arma: [0, 5], 'Arma 1': [0, 5], 'Arma 2': [1, 5], 'Arma 3': [0, 6], 'Arma 4': [1, 6], Amuleto: [1, 1], 'Anello 1': [1, 2], 'Anello 2': [1, 3], 'Mano secondaria': [1, 5] }; // colonna e riga
 function bambola() {
   const foto = s.schermate.personaggio;
-  return `<div class="eqM"><div class="centro">${foto ? `<div class="ritratto"><img src="/foto/${e(foto)}" alt="${T('Il tuo personaggio', 'Your character')}"></div>` : ic('scudo')}</div>${s.confronto.map(c => {
-    const [col, riga] = POSTI[c.slot] || [1, 0], bene = (['ok', 'scambiato'].includes(c.stato) || (c.stato === 'visto' && c.dove === 'addosso')) && !c.mancanti.length && !c.nonMitico;
+  return `<div class="eqM"${s.confronto.some(c => c.slot === 'Arma 3') ? ' style="height:536px"' : ''}><div class="centro">${foto ? `<div class="ritratto"><img src="/foto/${e(foto)}" alt="${T('Il tuo personaggio', 'Your character')}"></div>` : ic('scudo')}</div>${s.confronto.map(c => {
+    const [col, riga] = POSTI[c.slot] || [1, 0], bene = (['ok', 'scambiato'].includes(c.stato) || (c.stato === 'visto' && c.dove === 'addosso')) && !c.nonMitico, manca = c.mancanti.map(n_);
     const gemme = (c.gemme || []).map(x => { const u = sl(x.split(' ').pop()); return dis((GEMME[maiusc(u || 'x')] ? 'gems/' : 'runes/') + u, '', ''); }).join('');
-    return `<div class="posM ${col ? 'dx' : ''} ${rar(c)}" style="top:${20 + riga * 72}px" tabindex="0" data-tip="${e(`${vuole(c)}<hr>${cella(c)}`)}"><div class="icM"><div>${disO(c)}</div>${gemme ? `<span class="geM">${gemme}</span>` : ''}${c.priorita ? `<i class="nM">${c.priorita}</i>` : ''}</div><p><span>${e(n_(c.slot))}${bene ? ` <b class="ok" title="${T('Ce l\'hai addosso', 'Equipped')}">✓</b>` : ''}</span><b class="nR">${e(nI(c.nome))}</b></p></div>`;
+    return `<div class="posM ${col ? 'dx' : ''} ${rar(c)}" style="top:${20 + riga * 72}px" tabindex="0" data-tip="${e(`${vuole(c)}<hr>${cella(c)}`)}"><div class="icM"><div>${disO(c)}</div>${gemme ? `<span class="geM">${gemme}</span>` : ''}${c.priorita ? `<i class="nM">${c.priorita}</i>` : ''}</div><p><span>${e(n_(c.slot))}${bene ? ` <b class="ok" title="${e(T('Ce l\'hai addosso: è il pezzo giusto', 'Equipped: it\'s the right item') + (manca.length ? T('. Una copia migliore avrebbe anche: ', '. A better copy would also have: ') + manca.join(', ') : ''))}">✓</b>` : ''}</span><b class="nR">${e(nI(c.nome))}</b></p></div>`;
   }).join('')}</div>`;
 }
 function striscia(voci, titolo) { // l'ordine in cui prenderli: i primi otto, e l'elenco intero se lo apri

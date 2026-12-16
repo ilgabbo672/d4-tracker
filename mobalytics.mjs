@@ -136,6 +136,20 @@ function abilitaDi(v, abilita) {
     return { nome: a?.nome || nomi[s] || titolo(di ? s.slice(di.length + 1) : s), icona: a?.icona || '', di, gradi, tasto: tasti[s] || 0 };
   }).sort((a, b) => (a.tasto || 99) - (b.tasto || 99));
 }
+// Le meccaniche di classe: incantesimi, maestria, specializzazione, doni, sala degli spiriti, Libro dei Morti. [titolo it, titolo en, voci {nome, testo}]
+const ANIMALI = { DEER: 'Deer', EAGLE: 'Eagle', WOLF: 'Wolf', SNAKE: 'Snake' };
+export function meccanicheDi(a) {
+  if (!a) return [];
+  const voce = x => x?.name ? { nome: String(x.name), testo: String(x.enchantment || '') } : null, elenco = l => (Array.isArray(l) ? l : []).map(voce).filter(Boolean);
+  const sala = a.spiritGuardians || {}, out = [
+    ['Incantesimi', 'Enchantments', elenco(a.enchantments)],
+    ['Maestria nelle armi', 'Weapon Expertise', elenco(a.expertise)],
+    ['Specializzazione', 'Specialization', elenco(a.specialization)],
+    ['Doni degli spiriti', 'Spirit Boons', (Array.isArray(a.boons) ? a.boons : []).flatMap(b => elenco(b?.value).map(v => ({ ...v, nome: `${ANIMALI[b.type] || titolo(String(b.type || '').toLowerCase())}: ${v.nome}` })))],
+    ['Sala degli spiriti', 'Spirit Hall', [['Primary', sala.primaryId], ['Secondary', sala.secondaryId]].filter(x => x[1]).map(([k, x]) => ({ nome: `${k}: ${titolo(x)}`, testo: '' }))],
+    ['Libro dei Morti', 'Book of the Dead', (Array.isArray(a.summons) ? a.summons : []).map(s => voce(s?.spec)).filter(Boolean)]];
+  return out.filter(x => x[2].length).map(([it, en, voci]) => ({ it, en, voci }));
+}
 const mercenario = s => titolo(String(s || '').split('-the-')[0]);
 function mercenariDi(m) {
   if (!m?.primaryMercenary?.slug && !m?.reinforcementMercenary?.slug) return null;
@@ -158,6 +172,7 @@ export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, 
       const slot = armi.includes(s) ? liberi[armi.indexOf(s)] : POSTO[s.gameSlotSlug], x = s.gameEntity, m = x.modifiers || {}, vivi = k => (m[k] || []).filter(Boolean); if (!slot) continue;
       const unico = x.type === 'uniqueItems', righe = vivi('gearStats').filter(g => g.id);
       pezzi.push({ slot, priorita: priorita.get(s.gameSlotSlug) || 0, nome: x.title, unico, mitico: unico && !!(m.isMythic || x.entity?.mythic), icona: '', disegno: disegno(x.iconUrl), statistiche: righe.map(g => statistica(g.id)), prioritarie: righe.filter(g => g.isGreater).map(g => statistica(g.id)),
+        capolavoro: righe.filter(g => g.isMasterwork).map(g => statistica(g.id)), capolavoroTempra: vivi('temperingStats').filter(t => t.isMasterwork).map(t => tempra(t.id)), // la statistica da affinare: arancione su Mobalytics
         tempra: vivi('temperingStats').map(t => tempra(t.id)).join(' + '), horadric: vivi('horadricStats').map(h => bonusSet(h.id)).join(' + '),
         trasfigura: [...vivi('kulleanTransfiguredStats').map(t => titolo(t.id.replace(new RegExp(`-${classe}$`), ''))), ...vivi('transfiguredStats').map(t => statistica(t.id.replace(/^[a-z]+-(?=.)/, '')))].join(' + '), gemme: vivi('socketStats').map(g => titolo(g.slug)) });
     }
@@ -166,7 +181,7 @@ export function daMobalytics(testo, talismani = {}, { abilita = {}, glifi = {}, 
     const tab = tavole(v.paragon, classe, { tabelloni, glifi }), charm = talismano('charms'), anime = (v.assignedSkills?.soulShards || []).filter(x => x?.shard?.slug).map(x => `- ${[x.shard.slug, ...(x.fragments || []).map(f => f?.slug).filter(Boolean)].map(titolo).join(' + ')}`);
     const visti = new Set(), proprie = guida(contenuto, scelta?.childrenIds, visti), comuni = guida(contenuto, inizio, visti), intro = testi(scelta?.description).join('\n').trim();
     return { nome: scelta?.title || `${n + 1}`, pezzi, paragon: tab.map(t => `${t.nome}: glifo ${t.glifo || '-'} ${t.livello || ''}`), abilita: abilitaDi(v, abilita), tabelloni: tab, charm, sigillo: talismano('seals')[0] || null,
-      talismani: charm.map(c => c.statistiche.join(' + ')), mercenari: mercenariDi(v.mercenary), pregi: [], difetti: [],
+      talismani: charm.map(c => c.statistiche.join(' + ')), mercenari: mercenariDi(v.mercenary), meccaniche: meccanicheDi(v.assignedSkills), pregi: [], difetti: [],
       note: [...(intro ? [`## ${scelta.title}\n${intro}`] : []), ...(anime.length ? [`## Soul Shard\n${anime.join('\n')}`] : []), ...proprie, ...comuni].join('\n\n').slice(0, 30000) };
   }).filter(v => v.pezzi.length);
   const via = d.slugifiedName && testo.match(/https:\/\/mobalytics\.gg\/diablo-4\/(?:builds|profile)\/[\w/-]+(?="[^>]*\/?>)/);

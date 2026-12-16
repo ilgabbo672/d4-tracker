@@ -315,4 +315,13 @@ assert.equal(W.cerca(ind, 'come faccio un mitico con le scintille?')[0].t, 'Upgr
 // L'albero delle abilità mandato dal pulsante: si tiene solo quello che ha la forma giusta
 { const { alberoDi } = await import('./mobalytics.mjs'), nodi = Array.from({ length: 25 }, (_, i) => ['a' + i, 'basic', i, i, 'p', '', 'A', 0]), pagina = n => `x<!--D4ALBERO${JSON.stringify({ z: [[0, 0, '']], n })}-->`;
   assert.equal(alberoDi(pagina([...nodi, ['<b>', 'basic', 1, 1], ['b', 'altro', 1, 1], ['c', 'basic', 'x', 1]])).nodi.length, 25); assert.equal(alberoDi('niente'), null); assert.equal(alberoDi('<!--D4ALBERO{rotto-->'), null); }
+// meccaniche di classe da Mobalytics (forma vera, accorciata)
+{ const { meccanicheDi } = await import('./mobalytics.mjs');
+  const m = meccanicheDi({ enchantments: [{ name: 'Frozen Orb', enchantment: 'Casting a Skill...' }], boons: [{ type: 'DEER', value: [{ name: 'Wariness' }] }, { type: 'EAGLE', value: null }], spiritGuardians: { primaryId: 'eagle', secondaryId: null }, summons: [{ type: 'SKELETAL_MAGES', spec: { name: 'Skeletal Mages: Cold' } }], expertise: null });
+  assert.deepEqual(m.map(x => x.en), ['Enchantments', 'Spirit Boons', 'Spirit Hall', 'Book of the Dead']);
+  assert.equal(m[1].voci[0].nome, 'Deer: Wariness'); assert.equal(m[2].voci[0].nome, 'Primary: Eagle'); assert.deepEqual(meccanicheDi(null), []); }
+// percorso Paragon: due nodi della build vicini, la strada non ne salta uno
+{ const n = [[10, 20, 'start'], [10, 19], [10, 18], [10, 17, 'rare'], [11, 19], [11, 18]].map(([r, c, k = 'normal']) => ({ r, c, k }));
+  const t = P.caselle([{ id: 1, nodi: n.map(x => x.r + ',' + x.c), rotazione: 0 }], { 1: n }), o = P.ordine(t, []);
+  assert.equal(o.length, 5); assert.ok(o.findIndex(x => x.c === 19 && x.r === 11) < o.findIndex(x => x.k === 'rare')); }
 console.log('Prove superate');

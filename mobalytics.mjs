@@ -59,6 +59,33 @@ export function alberoDi(testo) { // null = non c'è o non si legge
   return nodi.length > 20 && hub.length ? { nodi, hub } : null;
 }
 
+// L'albero intero quando Mobalytics non l'ha ancora mandato: dall'elenco delle abilità di D4Guides, disegnato come su Mobalytics.
+// Ogni abilità ha 7 potenziamenti: i primi 4 piccoli (due rombi con due tondi), gli ultimi 3 grandi. ordine(s) = i nomi come li scrive la sua pagina.
+const SEZIONI = ['basic', 'core', 'defensive', 'agility', 'subterfuge', 'imbuement', 'brawling', 'weapon-mastery', 'companion', 'wrath', 'macabre', 'corruption', 'curse', 'curses', 'conjuration', 'mastery', 'archfiend', 'sigil', 'focus', 'potency', 'ultimate']; // l'ordine dell'albero nel gioco
+export function alberoDaElenco(elenco, ordine = () => null) {
+  const attive = elenco.filter(x => !x.di && x.cat), figli = s => { const tutti = elenco.filter(x => x.di === s).map(x => x.nome), o = ordine(s) || []; return [...o.filter(n => tutti.includes(n)), ...tutti.filter(n => !o.includes(n))]; };
+  const posto = c => { const i = SEZIONI.indexOf(slug(c)); return i < 0 ? SEZIONI.length - 1.5 : i; }; // una sezione nuova va prima dell'Ultimate
+  const sezioni = [...new Set(attive.filter(a => figli(slug(a.nome)).length).map(a => a.cat))].sort((a, b) => posto(a) - posto(b)); if (!sezioni.length) return null;
+  const nodi = [], hub = [], X = [905, 645, 1165, 645, 905, 905, 645, 1165];
+  let y = 535, prima = 0;
+  sezioni.forEach((cat, z) => {
+    const qui = attive.filter(a => a.cat === cat && figli(slug(a.nome)).length), lati = [qui.filter((_, i) => i % 2), qui.filter((_, i) => !(i % 2))], alto = Math.max(...lati.map(l => l.length));
+    if (z) y += (prima + alto) * 120 + 230; prima = alto;
+    const hx = X[z % X.length]; hub.push({ x: hx, y, i: 'skillsections/' + ({ imbuement: 'imbuements' }[slug(cat)] || slug(cat)) });
+    lati.forEach((l, lato) => l.forEach((a, i) => {
+      const m = lato ? 1 : -1, s = slug(a.nome), sx = hx + 190 * m, sy = y + 36 + (i - (l.length - 1) / 2) * 240, f = figli(s);
+      const n = (s_, k, x, y_, p, nome) => nodi.push({ s: s_, k, x: Math.round(x), y: Math.round(y_), p, i: '', n: nome, z });
+      n(s, 'basic', sx, sy, '', a.nome);
+      // la forma di Mobalytics per un'abilità rivolta a destra; a sinistra è allo specchio
+      [[56, -74, -55], [93, 0, 56]].forEach(([cx, cy, ty], j) => { const due = f.slice(j * 2, j * 2 + 2); if (!due.length) return; const c = `${s}-c${j}`, X0 = sx + cx * m, Y0 = sy + cy; n(c, 'connector', X0, Y0, s, '');
+        due.forEach((t, q) => n(`${s}-${slug(t)}`, 'talent', X0 + q * 47 * m, Y0 + ty, c, `${a.nome}: ${t}`)); });
+      const grandi = f.slice(4, 7); if (grandi.length) { const c = `${s}-c2`, X0 = sx + 149 * m, Y0 = sy - 36; n(c, 'connector', X0, Y0, s, '');
+        grandi.forEach((t, q) => n(`${s}-${slug(t)}`, 'enhancement', X0 + [56, 93, 56][q] * m, Y0 + [-56, 0, 56][q], c, `${a.nome}: ${t}`)); }
+    }));
+  });
+  return { nodi, hub, finto: true };
+}
+
 // Il pulsante nella barra dei preferiti: manda all'app la pagina che il giocatore ha aperto, lo stesso codice di Ctrl+U. Parte solo con un clic. Il meta serve perché da https a 127.0.0.1 il browser scriverebbe "Origin: null", che l'app rifiuta.
 export const pulsante = (porta, en) => `javascript:(async()=>{if(!/(^|\\.)mobalytics\\.gg$/.test(location.hostname)||!location.pathname.startsWith('/diablo-4/'))return alert(${JSON.stringify(en ? 'Open a Diablo 4 build on Mobalytics first.' : 'Apri prima una build di Diablo 4 su Mobalytics.')});const f=document.createElement('form'),t=document.createElement('textarea'),m=document.createElement('meta');m.name='referrer';m.content='origin';document.head.append(m);f.method='post';f.enctype='text/plain';f.action='http://127.0.0.1:${porta}/mobalytics';t.name='t';t.value=await(await fetch(location.href)).text()+(${ALBERO})();f.hidden=true;f.append(t);document.body.append(f);f.submit()})()`;
 // Aggiunge il pulsante ai preferiti del browser dell'app senza toccare gli altri. null = è già a posto.

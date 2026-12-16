@@ -399,7 +399,7 @@ async function aggiornaNodi() {
     for (const k of ['normal', 'magic', 'rare', 'legendary', 'gate']) for (const o of k === 'gate' ? ['on'] : ['on', 'off']) await scaricaIcona({ nome: `medaglia ${k} ${o}`, icona: `/assets/img/ui/tooltip/medal_${k}_${o}.webp` });
     await scaricaIcona({ nome: 'medaglia glyph_socket on', icona: '/assets/img/ui/tooltip/medal_socket.webp' });
     const chiave = 's ' + b.classe, q = '?class=' + String(b.classe).toLowerCase().replace(/[^a-z]/g, '');
-    if (!nodi[chiave] && b.varianti.some(v => v.abilita?.length)) { // nomi italiani e immagini di tutte le abilità della classe e dei loro potenziamenti
+    if (!nodi[chiave]?.some(x => x.cat) && b.varianti.some(v => v.abilita?.length)) { // cat: la sezione, per disegnare l'albero intero // nomi italiani e immagini di tutte le abilità della classe e dei loro potenziamenti
       const en = await tabella('/en/database/skills' + q, 'skill'), it = await tabella('/it/database/abilita' + q, 'skill').catch(() => ({}));
       nodi[chiave] = Object.entries(en).map(([id, x]) => ({ ...x, nomeIt: it[id]?.nome || '' })); for (const x of nodi[chiave]) if (!x.di && x.nomeIt) (nodi.nomi ??= {})[x.nome] = x.nomeIt;
     }
@@ -415,6 +415,11 @@ async function aggiornaNodi() {
       const en = testiAbilita(h), it = testiAbilita(i); // unite dal numero del potenziamento
       nodi['a ' + s] = G.unisciTesti(en, it, (nodi[chiave] || []).filter(x => x.di === s));
     }
+    for (const a of (nodi[chiave] || []).filter(x => !x.di && x.cat)) { // poi tutte le altre della classe: l'albero intero, coi testi
+      const s = G.slug(a.nome); if (nodi['a ' + s] || !(nodi[chiave] || []).some(x => x.di === s)) continue;
+      const [h, i] = await coppia('/en/database/skills/' + s) || []; if (!h) continue;
+      nodi['a ' + s] = G.unisciTesti(testiAbilita(h), testiAbilita(i), (nodi[chiave] || []).filter(x => x.di === s));
+    }
     for (const n of new Set(b.varianti.flatMap(v => v.pezzi.filter(p => p.unico).map(p => p.nome)))) {
       if (nodi['b ' + n]) continue;
       const [h, i] = await coppia('/en/database/items/' + G.slug(n)) || []; if (!h) continue;
@@ -427,7 +432,7 @@ async function aggiornaNodi() {
       const [h, i] = await coppia('/en/database/talismans/' + G.slug(n)) || []; if (!h) continue;
       const t = G.leggiTalismano(h); if (t) nodi['c ' + n] = [t, G.leggiTalismano(i) || ''];
     }
-    const usate = new Set(b.varianti.flatMap(v => (v.abilita || []).map(a => a.di || G.slug(a.nome)))); for (const x of nodi[chiave] || []) if (usate.has(x.di)) await scaricaIcona({ nome: 'abilita ' + x.nome + x.di, icona: x.icona });
+    for (const x of nodi[chiave] || []) await scaricaIcona({ nome: 'abilita ' + x.nome + x.di, icona: x.icona }); // tutta la classe: l'albero intero si vede anche senza Mobalytics
     for (const n of new Set(b.varianti.flatMap(v => v.pezzi.filter(p => !p.unico && p.nome).map(p => p.nome)))) if (!nodi.nomi?.[n]) {
       const t = elenchi.aspetti?.[n] || pulito((await paginaAspetto('it', n)).match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || ''); if (t) { (nodi.nomi ??= {})[n] = t; nodi['n ' + n] = true; }
     }
@@ -1060,10 +1065,10 @@ function vistaAlberi(v) {
 const NODI_IT = { 'Direct Control Blazing Scream': 'Controllo diretto', 'Knock Down Blazing Scream': 'Atterramento', 'Extra Charge': 'Carica extra', 'Perpetual Darkness': 'Oscurità perpetua', 'Orbital Blazing Scream': 'Orbitale', 'Phase 2 Enrage Metamorphosis': 'Furia della fase 2', "Slow Tyrant's Grasp": 'Rallentamento', 'Vulnerable Profane Sentinel': 'Vulnerabilità' };
 const testoIt = t => t.replace(/^Metamorphosis increases your Demonology Skill damage by ([\d.]+)%\[x\] for each ([\d,]+) bonus Maximum Life you have\.$/, 'Metamorfosi aumenta del $1% i danni delle tue abilità di Demonologia per ogni $2 punti di vita massima bonus che hai.');
 function vistaAlbero(v) {
-  const a = nodi['t ' + buildAttiva()?.classe]; if (!a) return null;
+  const a = nodi['t ' + buildAttiva()?.classe] || B.alberoDaElenco(nodi['s ' + buildAttiva()?.classe] || [], s => Object.keys(nodi['a ' + s] || {}).filter(Boolean)); if (!a) return null; // senza Mobalytics: disegnato dall'elenco di D4Guides
   const it = S.lingua === 'it', tutte = nodi['s ' + buildAttiva().classe] || [], basi = a.nodi.filter(n => n.k === 'basic').map(n => n.s), presi = new Map((v.abilita || []).map(x => [x.di ? `${x.di}-${G.slug(x.nome)}` : G.slug(x.nome), x.gradi]));
   const nomeDi = new Map(tutte.map(x => [x.di ? `${x.di}-${G.slug(x.nome)}` : G.slug(x.nome), x])), due = t => (Array.isArray(t) ? it && testoIt(t[1] || t[0]) || t[0] : t) || '';
-  return { hub: a.hub, nodi: a.nodi.map(n => { const di = n.k === 'basic' ? '' : basi.filter(b => n.s.startsWith(b + '-')).sort((x, y) => y.length - x.length)[0] || '', x = nomeDi.get(n.s), en = x?.nome || n.n.split(': ').pop(), t = nodi['a ' + (di || n.s)];
+  return { hub: a.hub, finto: !!a.finto, nodi: a.nodi.map(n => { const di = n.k === 'basic' ? '' : basi.filter(b => n.s.startsWith(b + '-')).sort((x, y) => y.length - x.length)[0] || '', x = nomeDi.get(n.s), en = x?.nome || n.n.split(': ').pop(), t = nodi['a ' + (di || n.s)];
     return { ...n, g: presi.get(n.s) || 0, en, n: it && (x?.nomeIt || NODI_IT[en]) || en, t: due(t?.[di ? en : '']), d: di && (it && nomeDi.get(di)?.nomeIt || nomeDi.get(di)?.nome) || '' }; }) };
 }
 // Nomi e testi ufficiali dei mercenari, con tutto l'albero. Mobalytics lascia nell'elenco anche abilità di altri mercenari: lì non compaiono.

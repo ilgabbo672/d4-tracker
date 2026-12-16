@@ -258,6 +258,11 @@ assert.equal(P.riconosci(finestra.map(([a, b, , r]) => [a, b, 60, r]), tb, { 1: 
 const tab = [{ glifo: 'A', livello: 100 }, { glifo: 'B', livello: 100 }];
 assert.deepEqual(C.questaCorsa(tab, { A: 23, B: 41 }, 78, 4).map(x => [x.nome, x.volte, x.da]), [['A', 4, 23]]);
 assert.deepEqual(C.questaCorsa(tab, {}, 78, 4), []);
+// albero intero senza Mobalytics: 4 potenziamenti piccoli e 3 grandi per abilità, sezioni nell'ordine del gioco
+{ const B = await import('./mobalytics.mjs'), el = [{ nome: 'Hit', cat: 'Core', di: '' }, { nome: 'Poke', cat: 'Basic', di: '' }, ...'abcdefg'.split('').map(x => ({ nome: x, di: 'hit' })), { nome: 'q', di: 'poke' }];
+  const a = B.alberoDaElenco(el, () => ['g', 'f', 'e', 'd', 'c', 'b', 'a']), k = t => a.nodi.filter(n => n.k === t).map(n => n.s);
+  assert.deepEqual(a.hub.map(h => h.i), ['skillsections/basic', 'skillsections/core']);
+  assert.deepEqual([k('talent').filter(s => s.startsWith('hit')), k('enhancement')], [['hit-g', 'hit-f', 'hit-e', 'hit-d'], ['hit-c', 'hit-b', 'hit-a']]); }
 // glifi: il livello giusto anche se manca il suo, col nome letto un po' male e col gioco in italiano
 const gl = rows => ({ altezza: 1440, righe: rows.map(([t, y]) => ({ t, x: 300, y })) });
 assert.deepEqual(C.leggiGlifi(gl([['Exploit', 400], ['Territorial', 440], ['Level 21', 470]]), ['Exploit', 'Territorial']), { Territorial: 21 });

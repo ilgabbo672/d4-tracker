@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("D4 Tracker")]
 [assembly: AssemblyProduct("D4 Tracker")]
-[assembly: AssemblyVersion("1.7.5.0")]
+[assembly: AssemblyVersion("1.7.6.0")]
 
 static class Avvio {
   static Stream Pacchetto() { return Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip"); }
@@ -37,31 +37,34 @@ static class Avvio {
   const string ARCHIVIO = "ilgabbo672/d4-tracker";
   static readonly string io = Assembly.GetExecutingAssembly().Location, vecchio = io + ".vecchio";
 
-  // Mentre l'app è aperta scarica la versione nuova, controlla l'impronta data da GitHub e la mette al posto di questa: parte alla prossima apertura.
-  static void Aggiorna() {
-    string nuovo = io + ".nuovo";
+  // All'apertura: se su GitHub c'è una versione nuova la scarica fuori da questa cartella, controlla l'impronta, la mette al posto di questo file
+  // con lo stesso nome e la riapre; questa si chiude. Il file vecchio lo cancella la versione nuova appena parte.
+  static bool Aggiorna(string casa) {
+    string nuovo = Path.Combine(casa, "scaricato.tmp");
+    for (int i = 0; i < 20 && File.Exists(vecchio); i++) { try { File.Delete(vecchio); } catch (Exception) { Thread.Sleep(250); } }   // la copia vecchia può metterci un attimo a chiudersi
     try {
-      if (File.Exists(vecchio)) File.Delete(vecchio);
       ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-      using (var web = new WebClient()) {
-        web.Headers["User-Agent"] = "D4-Tracker";
-        var uscita = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(web.DownloadString("https://api.github.com/repos/" + ARCHIVIO + "/releases/latest"));
-        if (new Version(((string)uscita["tag_name"]).TrimStart('v')) <= new Version(Application.ProductVersion)) return;
-        foreach (Dictionary<string, object> file in (System.Collections.ArrayList)uscita["assets"]) {
-          string indirizzo = (string)file["browser_download_url"], impronta = file.ContainsKey("digest") ? file["digest"] as string : null;
-          if (!indirizzo.StartsWith("https://github.com/" + ARCHIVIO + "/") || !indirizzo.EndsWith(".exe") || impronta == null) continue;
-          web.Headers["User-Agent"] = "D4-Tracker";
-          web.DownloadFile(indirizzo, nuovo);
-          string vera;
-          using (Stream s = File.OpenRead(nuovo)) using (SHA256 h = SHA256.Create()) vera = "sha256:" + BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
-          if (vera != impronta) return;
-          File.Move(io, vecchio);   // Windows lascia rinominare un programma aperto, non sovrascriverlo
-          try { File.Move(nuovo, io); } catch { File.Move(vecchio, io); throw; }
-          return;
-        }
+      var chiedi = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + ARCHIVIO + "/releases/latest");
+      chiedi.UserAgent = "D4-Tracker"; chiedi.Timeout = 5000;   // senza rete si parte subito con questa
+      string testo; using (var r = chiedi.GetResponse()) using (var s = new StreamReader(r.GetResponseStream())) testo = s.ReadToEnd();
+      var uscita = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(testo);
+      if (new Version(((string)uscita["tag_name"]).TrimStart('v')) <= new Version(Application.ProductVersion)) return false;
+      foreach (Dictionary<string, object> file in (System.Collections.ArrayList)uscita["assets"]) {
+        string indirizzo = (string)file["browser_download_url"], impronta = file.ContainsKey("digest") ? file["digest"] as string : null;
+        if (!indirizzo.StartsWith("https://github.com/" + ARCHIVIO + "/") || !indirizzo.EndsWith(".exe") || impronta == null) continue;
+        using (var web = new WebClient()) { web.Headers["User-Agent"] = "D4-Tracker"; web.DownloadFile(indirizzo, nuovo); }
+        string vera;
+        using (Stream s = File.OpenRead(nuovo)) using (SHA256 h = SHA256.Create()) vera = "sha256:" + BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+        if (vera != impronta) return false;
+        File.Move(io, vecchio);   // Windows lascia rinominare un programma aperto, non sovrascriverlo
+        try { File.Move(nuovo, io); } catch { File.Move(vecchio, io); throw; }
+        try { File.SetAttributes(vecchio, FileAttributes.Hidden); } catch (Exception) { }   // resta solo finché questa copia si chiude
+        Process.Start(new ProcessStartInfo(io) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(io) });
+        return true;
       }
     } catch (Exception) {   // senza rete o senza permessi si resta alla versione attuale e si riprova alla prossima apertura
     } finally { try { File.Delete(nuovo); } catch (Exception) { } }
+    return false;
   }
   // La finestra è di Chrome senza schede: senza queste etichette la barra delle applicazioni la chiama "Google Chrome" e fissandola si fissa Chrome.
   [StructLayout(LayoutKind.Sequential)] struct Chiave { public Guid g; public uint n; public Chiave(uint n) { g = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); this.n = n; } }
@@ -99,11 +102,11 @@ static class Avvio {
     try {
       string casa = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D4 Tracker");
       Directory.CreateDirectory(casa);
+      if (ARCHIVIO != "" && Aggiorna(casa)) return;   // è partita la versione nuova
       string app = Prepara(casa), accanto = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dati");
       var info = new ProcessStartInfo(Path.Combine(app, "node.exe"), "server.mjs") { WorkingDirectory = app, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
       info.EnvironmentVariables["D4_DATI"] = Directory.Exists(accanto) ? accanto : Path.Combine(casa, "dati");
       info.EnvironmentVariables["D4_VERSIONE"] = Application.ProductVersion;
-      if (ARCHIVIO != "") new Thread(Aggiorna) { IsBackground = true }.Start();
       new Thread(() => { while (true) { Etichetta("D4 Tracker"); Thread.Sleep(1000); } }) { IsBackground = true }.Start();   // anche per le finestre aperte dopo
       using (Process p = Process.Start(info)) {
         string errori = p.StandardError.ReadToEnd();

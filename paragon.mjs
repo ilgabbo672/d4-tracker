@@ -48,7 +48,11 @@ function partenza(tutte, gia) {
 // visti: numeri dei tabelloni già letti nel gioco. Si consiglia prima su quelli, perché degli altri non si sa cosa è preso.
 export function ordine(tutte, gia = [], visti = []) {
   const presi = partenza(tutte, gia), out = [], tabelloni = [...new Set([...tutte.values()].map(n => n.i))].sort((a, b) => a - b), ok = visti.length ? visti : tabelloni;
-  const vai = buono => { const s = strada(tutte, presi, buono); if (!s) return false; const verso = s.at(-1).n; for (const { n, f } of s) { presi.add(n); if (!n.gratis) out.push({ ...n, f, verso }); } return true; };
+  const prendi = (n, f, verso) => { presi.add(n); if (!n.gratis) out.push({ ...n, f, verso }); };
+  // lungo la strada prende anche i nodi della build accanto: tirando dritto ne saltava uno e tornava a prenderlo molto dopo
+  const vai = buono => { const s = strada(tutte, presi, buono); if (!s) return false; const verso = s.at(-1).n, sulla = new Set(s.map(x => x.n));
+    for (const { n, f } of s) { prendi(n, f, verso); for (const [q, g] of attorno(tutte, n)) if (!presi.has(q) && !sulla.has(q) && !q.gratis && q.i === n.i && q.k !== 'gate') prendi(q, g, verso); }
+    return true; };
   for (const buoni of [ok, tabelloni]) {
     for (const i of buoni) for (const k of ['glyph_socket', 'legendary']) vai(n => n.i === i && n.k === k);
     for (const k of ['rare', 'magic', '']) while (vai(n => !n.gratis && buoni.includes(n.i) && (!k || n.k === k)));

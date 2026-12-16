@@ -17,16 +17,17 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref P p);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   // Tabellone Paragon aperto: quanto è chiaro ogni nodo e quanto rosso ha attorno. "" = la linguetta Paragon non è quella rossa.
-  public static string Celle(Bitmap b) {
+  // tutto: tabellone a schermo intero (niente linguetta da guardare: lo dice il testo letto), si cerca nel mezzo dello schermo
+  public static string Celle(Bitmap b, bool tutto) {
     int W = b.Width, H = b.Height; double k = H / 1440.0, p = 84.65 * k; if (W < 900 * k) return "";
-    foreach (double d in new[] { 435.0, 346.0 }) { Color c = b.GetPixel((int)(W - d * k), (int)(148 * k)); if (c.R < 45 || c.G > 25 || c.B > 25) return ""; }
-    int X0 = (int)(W - 898 * k), Y0 = (int)(315 * k), L = (int)(868 * k), A = (int)(820 * k);
+    if (!tutto) foreach (double d in new[] { 435.0, 346.0 }) { Color c = b.GetPixel((int)(W - d * k), (int)(148 * k)); if (c.R < 45 || c.G > 25 || c.B > 25) return ""; }
+    int X0 = tutto ? (int)(W / 2 - 600 * k) : (int)(W - 898 * k), Y0 = tutto ? (int)(260 * k) : (int)(315 * k), L = tutto ? (int)(1200 * k) : (int)(868 * k), A = tutto ? (int)(900 * k) : (int)(820 * k);
     BitmapData z = b.LockBits(new Rectangle(X0, Y0, L, A), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
     byte[] q = new byte[z.Stride * A]; Marshal.Copy(z.Scan0, q, 0, q.Length); int passo = z.Stride; b.UnlockBits(z);
     Func<double, double, int> o = (x, y) => Math.Max(0, Math.Min(A - 1, (int)y)) * passo + Math.Max(0, Math.Min(L - 1, (int)x)) * 4;
     Func<double, double, double> luce = (x, y) => { int i = o(x, y); return (q[i] + q[i + 1] + q[i + 2]) / 3.0; };
     // il tabellone si può trascinare: si cerca la griglia dove i centri sono chiari e gli angoli tra i nodi scuri. Da aperto il nodo scelto è al centro.
-    double cx = W - 464.5 * k - X0, cy = 720 * k - Y0, fx = 0, fy = 0, meglio = -1, g = 30 * k;
+    double cx = (tutto ? W / 2.0 : W - 464.5 * k) - X0, cy = 720 * k - Y0, fx = 0, fy = 0, meglio = -1, g = 30 * k;
     for (int giro = 0; giro < 2; giro++) { double s = giro == 0 ? 6 * k : 1.5 * k, r = giro == 0 ? p / 2 : 6 * k, bx = fx, by = fy;
       for (double dx = -r; dx <= r; dx += s) for (double dy = -r; dy <= r; dy += s) { double v = 0;
         for (double x = (cx + bx + dx) % p + p; x < L - p / 2; x += p) for (double y = (cy + by + dy) % p + p; y < A - p / 2; y += p) {
@@ -106,7 +107,9 @@ function Read-Frame([string]$Png, [bool]$Pista) {
         elseif (-not $sue) { $q }
       }) + $bis
     }
-    $extra = @{}; $celle = [Win]::Celle($bmp); if ($celle) { $extra.celle = $celle }
+    $extra = @{}; $celle = [Win]::Celle($bmp, $false)
+    if (-not $celle -and ($righe | Where-Object { $_.t -match 'paragon|eccellenza' }) -and ($righe | Where-Object { $_.t -match 'available points|punti disponibili|refund all|rimborsa tutto|glyph|glifo' })) { $celle = [Win]::Celle($bmp, $true) }
+    if ($celle) { $extra.celle = $celle }
     if ($Pista) {   # angolo in alto a destra (zona, tempo, obiettivi) ingrandito, e quanto è piena la barra dell'esperienza
       $zona = New-Object System.Drawing.Rectangle ($r.Rt - [int](0.36 * $r.B)), 0, ([int](0.36 * $r.B)), ([int](0.62 * $r.B))
       $grande = New-Object System.Drawing.Bitmap ($zona.Width * 2), ($zona.Height * 2)

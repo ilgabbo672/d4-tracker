@@ -102,6 +102,12 @@ export const leggiMercenario = html => Object.fromEntries([...html.matchAll(/<im
 // L'albero di un mercenario, in ordine: la sua abilità, 2 primarie, 4 passive, 4 secondarie, 8 passive. Solo lì ogni voce dice se è attiva.
 export const leggiAlbero = html => [...html.matchAll(/\/([\w-]+)\.webp" alt="" class="db-skill-item__icon"(?:(?!db-skill-item__icon)[\s\S])*?type-badge--(?:active|passive)/g)].map(m => m[1]);
 // Elenco di talismani e sigilli: { 'charm 239': {nome, set, icona} }
+// L'effetto di un talismano o di un sigillo: per un set solo i bonus, uno per riga.
+export function leggiTalismano(html) {
+  const t = testoHtml(html.slice(html.indexOf('class="tt-ip"'))).match(/(?:\d+ Item Power|Potere oggetto: \d+) (.+?) ?(?:&quot;|Requires Level|Richiede (?:il )?livello)/)?.[1] || '', set = t.search(/\(2\) Set:|Set da \(2\):/);
+  const x = (set < 0 ? t : t.slice(set)).replace(/ ?\[[x+]\]| ?\[[\d.,]+ - [\d.,]+\]%?/g, '').replace(/ ([.,])/g, '$1').replace(/ ?(\(\d\) Set:|Set da \(\d\):)/g, '\n$1').replace(/ ([\w']+) : /g, '\n• $1: ').replace(/(\d (?:Charm Slots|scomparti portafortuna)) /, '$1\n');
+  return (x.startsWith('+') ? x.replace(/ (?=\+ )/g, '\n') : x.replace(/(: \+ ?[\d.,]+%?) /g, '$1\n')).trim() || null; // le statistiche di un unico, una per riga
+}
 export const leggiTalismani = html => Object.fromEntries([...html.matchAll(/data-(charm|seal)-id="(\d+)">\s*<img src="(\/assets\/img\/[\w/-]+\.webp)"[\s\S]{0,300}?db-table__name">([^<]+)<([\s\S]{0,700}?)<\/tr>/g)]
   .map(m => [`${m[1]} ${m[2]}`, { nome: testoHtml(m[4]), set: testoHtml(m[5].match(/data-charm-set-id="\d+"[^>]*>([^<]+)/)?.[1] || ''), icona: m[3] }]));
 

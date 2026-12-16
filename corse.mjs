@@ -76,13 +76,14 @@ export function leggiLivello({ righe, larghezza: W, altezza: H }) { // il numero
   const r = righe.find(r => /^\W*\d{1,3}\W*$/.test(r.t) && Math.abs(r.x + r.w / 2 - (W / 2 - 0.177 * H)) < 0.02 * H && Math.abs(r.y / H - 0.875) < 0.012);
   return r ? +r.t.replace(/\D/g, '') : undefined;
 }
+// nomi: i glifi della build, oppure [nome scritto nel gioco, glifo] per il gioco in italiano.
 export function leggiGlifi({ righe, altezza: H }, nomi) { // riquadro o elenco dei glifi: il livello è scritto accanto o sotto al nome
-  const out = {};
-  for (const r of righe) {
-    const n = nomi.find(n => lettere(r.t.replace(/\b(glyph|glifo|level|rank|livello|grado)\b/gi, '')) === lettere(n)); if (!n) continue;
-    const vicine = [r, ...righe.filter(q => q !== r && Math.abs(q.x - r.x) < 0.2 * H && q.y >= r.y - 0.005 * H && q.y - r.y < 0.08 * H).sort((a, b) => a.y - b.y)];
-    const l = vicine.map(q => num(q.t, /\b(?:level|rank|livello|grado)\W{0,3}(\d{1,3})\b/i)).find(Boolean);
-    if (l <= GLIFO_MAX) out[n] = l;
+  const voci = new Map(nomi.map(n => Array.isArray(n) ? n : [n, n])), scritti = [...voci.keys()], out = {};
+  const glifo = r => voci.get(trova(r.t.replace(/\b(glyph|glifo|level|rank|livello|grado)\b|\d+/gi, ''), scritti)), capi = righe.filter(glifo);
+  for (const r of capi) {
+    const sotto = righe.filter(q => q !== r && Math.abs(q.x - r.x) < 0.2 * H && q.y >= r.y - 0.005 * H && q.y - r.y < 0.08 * H).sort((a, b) => a.y - b.y), fine = sotto.findIndex(q => capi.includes(q) && q.y > r.y);
+    const l = [r, ...(fine < 0 ? sotto : sotto.slice(0, fine))].map(q => num(q.t, /\b(?:level|rank|livello|grado)\W{0,3}(\d{1,3})\b/i)).find(Boolean); // non il livello del glifo sotto
+    if (l <= GLIFO_MAX) out[glifo(r)] = l;
   }
   return out;
 }

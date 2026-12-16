@@ -258,6 +258,11 @@ assert.equal(P.riconosci(finestra.map(([a, b, , r]) => [a, b, 60, r]), tb, { 1: 
 const tab = [{ glifo: 'A', livello: 100 }, { glifo: 'B', livello: 100 }];
 assert.deepEqual(C.questaCorsa(tab, { A: 23, B: 41 }, 78, 4).map(x => [x.nome, x.volte, x.da]), [['A', 4, 23]]);
 assert.deepEqual(C.questaCorsa(tab, {}, 78, 4), []);
+// glifi: il livello giusto anche se manca il suo, col nome letto un po' male e col gioco in italiano
+const gl = rows => ({ altezza: 1440, righe: rows.map(([t, y]) => ({ t, x: 300, y })) });
+assert.deepEqual(C.leggiGlifi(gl([['Exploit', 400], ['Territorial', 440], ['Level 21', 470]]), ['Exploit', 'Territorial']), { Territorial: 21 });
+assert.deepEqual(C.leggiGlifi(gl([['Territoria1', 400], ['Level 46', 430]]), ['Territorial']), { Territorial: 46 });
+assert.deepEqual(C.leggiGlifi(gl([['Sfruttamento', 400], ['Livello 46', 430], ['Exploit Level 9', 600]]), ['Exploit', ['Sfruttamento', 'Exploit']]), { Exploit: 9 });
 assert.equal(C.leggiObelisco([{ t: 'The Pit - Tier 78' }]), 78); assert.equal(C.leggiObelisco([{ t: 'Reach the Pit 20 times' }]), undefined);
 // mappa: tre nomi bastano per sapere dove cade un quarto punto; due solo se sono in linea
 const nomi = { Kyovashad: [0.80369, 0.39687], Cerrigar: [0.74634, 0.28087], Zarbinzet: [0.69657, 0.55739] }, et = M.preparaEtichette(Object.entries(nomi).map(([n, [u, v]]) => ({ nomi: [n], u, v }))), S_ = 4000;

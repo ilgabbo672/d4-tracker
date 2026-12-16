@@ -292,7 +292,7 @@ function seguiCorsa(f, letti) {
   const l = C.leggiLivello(f); // due letture uguali di fila: un numero letto male non deve regalare livelli
   if (l && l === livelloVisto && l !== S.livello) S.livello = l;
   if (l) livelloVisto = l;
-  Object.assign(S.glifi, C.leggiGlifi(f, tabelloni().map(t => t.glifo).filter(Boolean)));
+  Object.assign(S.glifi, C.leggiGlifi(f, tabelloni().map(t => t.glifo).filter(Boolean).flatMap(n => [n, ...(nodi.nomi?.[n] ? [[nodi.nomi[n], n]] : [])]))); // anche col gioco in italiano
   const g = C.leggiObelisco(f.righe); if (g) S.grado = g;
   const pannello = letti.length || L.tipoSchermata(f);
   if (memoria.corsa?.tipo === 'fossa' && !memoria.corsa.vinta && C.fossaFinita(f)) memoria.corsa.vinta = memoria.corsa.restano ? (C.SECONDI - memoria.corsa.restano) * 1000 : Date.now() - memoria.corsa.inizio;
@@ -421,6 +421,11 @@ async function aggiornaNodi() {
       const t = effettoUnico(h);
       if (t) nodi['o ' + n] = [t, effettoUnico(i)];
       nodi['b ' + n] = [affissiUnico(h), affissiUnico(i)];
+    }
+    for (const n of new Set(b.varianti.flatMap(v => [...(v.charm || []), v.sigillo].filter(Boolean).map(c => c.nome)))) { // talismani e sigillo: i bonus del set o l'effetto
+      if (nodi['c ' + n]) continue;
+      const [h, i] = await coppia('/en/database/talismans/' + G.slug(n)) || []; if (!h) continue;
+      const t = G.leggiTalismano(h); if (t) nodi['c ' + n] = [t, G.leggiTalismano(i) || ''];
     }
     const usate = new Set(b.varianti.flatMap(v => (v.abilita || []).map(a => a.di || G.slug(a.nome)))); for (const x of nodi[chiave] || []) if (usate.has(x.di)) await scaricaIcona({ nome: 'abilita ' + x.nome + x.di, icona: x.icona });
     for (const n of new Set(b.varianti.flatMap(v => v.pezzi.filter(p => !p.unico && p.nome).map(p => p.nome)))) if (!nodi.nomi?.[n]) {
@@ -980,7 +985,7 @@ const API = {
   },
   link: b => lavoro('link', () => apriLink(String(b.url))),
   incolla: b => lavoro('importa', () => B.eMobalytics(String(b.testo)) ? incollaMobalytics(String(b.testo)) : importaTesto(String(b.testo).slice(0, 50000), '', T('Build incollata', 'Pasted build'))),
-  scegli: b => scegliBuild(b.build, +b.variante || 0),
+  scegli: b => { const x = S.builds.find(y => y.id === b.build); if (x) scegliBuild(x.id, Math.max(0, Math.min(x.varianti.length - 1, Math.round(+b.variante) || 0))); },
   elimina_build: b => { S.builds = S.builds.filter(x => x.id !== b.id); if (S.build === b.id) scegliBuild(S.builds[0]?.id || null, 0); },
   scansione: b => { V.scansione = !!b.attiva; ciclo(); },
   elimina_pezzo: b => { S.pezzi = S.pezzi.filter(p => p.id !== b.id); },
@@ -1107,6 +1112,7 @@ const server = http.createServer(async (q, r) => {
       if (q.url === '/icona.ico') return fine(200, 'image/x-icon', fs.readFileSync(path.join(QUI, 'icona.ico')));
       if (q.url === '/guida') { const v = variante() || {}, it = S.lingua === 'it', due = t => (Array.isArray(t) ? it && t[1] || t[0] : t) || '', vi = it && v.it || {}; return json(200, { testo: vi.note ? nomiNelTesto(vi.note, v) : v.note || '', anima: (v.note || '').match(/^#{2,3} .*Soul Shard.*\n([\s\S]*?)(?=\n#{2,3} |$(?![\s\S]))/mi)?.[1] || '', alberi: vistaAlberi(v), albero: vistaAlbero(v), tradotta: !!v.it, url: buildAttiva()?.url || '', titoli: vi.titoli || {}, nomi: T(nomiBuild(v), {}), mercenari: vistaMercenari(v.mercenari), pregi: vi.pregi?.map(t => nomiNelTesto(t, v)) || v.pregi || [], difetti: vi.difetti?.map(t => nomiNelTesto(t, v)) || v.difetti || [],
         abilita: Object.fromEntries((v.abilita || []).map(a => { const t = nodi['a ' + (a.di || G.slug(a.nome))]; return [a.nome + a.di, due(t?.[a.di ? a.nome : ''] || t?.[a.nome])]; })),
+        talismani: Object.fromEntries([...(v.charm || []), v.sigillo].filter(Boolean).map(c => [c.nome, due(nodi['c ' + c.nome])])),
         oggetti: Object.fromEntries((v.pezzi || []).map(p => [p.nome, p.unico ? due(nodi['o ' + p.nome]) : T(...[1, 0].map(i => S.fonti[p.nome]?.testi?.[i] || S.fonti[p.nome]?.testi?.[0] || ''))])), bonus: Object.fromEntries((v.pezzi || []).map(p => [p.nome, it && nodi['b ' + p.nome]?.[1].length ? nodi['b ' + p.nome][1] : nodi['b ' + p.nome]?.[0] || []])), glifi: Object.fromEntries(tabelloni().map(t => [t.glifo, nodi[`gl ${buildAttiva()?.classe} ${t.glifo}`]]).filter(x => x[1]).map(([n, [en, i]]) => [n, it && i?.righe.length ? i : en])), nodi: Object.fromEntries(tabelloni().filter(t => nodi[t.id]).map(t => [t.id, nodi[t.id].map(({ p, nIt, tIt, ...n }) => it ? { ...n, n: nIt || n.n, t: I.nodoItaliano(tIt || n.t) } : n)])) }); }
       if (q.url === '/stato') return json(200, vista());
       if (/^\/overlay(\?k=[01]{2})?$/.test(q.url)) {
